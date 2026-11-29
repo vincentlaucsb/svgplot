@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "@playwright/test";
+import ts from "typescript";
 
 const manifest = JSON.parse(await readFile(new URL("./manifest.json", import.meta.url), "utf8"));
 const tarball = fileURLToPath(new URL(`../../out/npm/${manifest.name}-${manifest.version}.tgz`, import.meta.url));
@@ -16,12 +17,30 @@ function npm(...args) {
 
 let server, browser;
 try {
-    for (const file of ["package.json", "package-lock.json", "tsconfig.json", "index.html", "main.ts"]) {
+    for (const file of ["package.json", "package-lock.json", "tsconfig.json", "index.html", "main.ts", "offline.ts"]) {
         await cp(new URL("./consumer/" + file, import.meta.url), join(app, file));
     }
     npm("ci", "--no-audit", "--no-fund");
     npm("install", "--no-save", "--no-audit", "--no-fund", tarball);
     npm("run", "build");
+    npm("exec", "--", "esbuild", "offline.ts", "--bundle", "--platform=browser", "--format=cjs",
+        "--target=es2022", "--outfile=offline.cjs");
+    const embedded = await readFile(join(app, "offline.cjs"), "utf8");
+    const standalone = await readFile(join(app, "node_modules", manifest.name, "line-engine.wasm"));
+    assert.ok(embedded.includes(standalone.toString("base64")), "Embedded bundle did not contain the packaged WASM");
+    const networkNames = new Set(["fetch", "XMLHttpRequest", "WebSocket", "EventSource", "WebTransport",
+        "sendBeacon", "requestUrl"]);
+    const bundle = ts.createSourceFile("offline.cjs", embedded, ts.ScriptTarget.Latest, false, ts.ScriptKind.JS);
+    function checkNetworkReferences(node) {
+        const name = ts.isIdentifier(node) ? node.text :
+            ts.isElementAccessExpression(node) && ts.isStringLiteralLike(node.argumentExpression)
+                ? node.argumentExpression.text : undefined;
+        const request = (ts.isPropertyAccessExpression(node) && node.name.text === "request") ||
+            (ts.isElementAccessExpression(node) && name === "request");
+        assert.ok(!networkNames.has(name) && !request, `Network API in embedded bundle: ${name ?? "request"}`);
+        ts.forEachChild(node, checkNetworkReferences);
+    }
+    checkNetworkReferences(bundle);
 
     // Serve only production output under the deployment prefix. A root-relative
     // WASM request or a request for a source file must get a real 404.
@@ -69,10 +88,13 @@ try {
     assert.equal(await lines.locator("path.line-series").count(), 2);
     assert.deepEqual(await lines.locator(".x-tick").allTextContents(), ["Apr 1", "Apr 3", "Apr 5"]);
     assert.equal(await lines.locator("use.line-marker").count(), 6);
+    assert.equal(await lines.locator(".line-band path").count(), 2);
+    assert.ok((await lines.locator(".legend-label").allTextContents()).includes("North interval"));
     const before = await lines.evaluateHandle(host => ({
         nodes: [...host.querySelectorAll("*")],
         paths: [...host.querySelectorAll("path.line-series")].map(p => p.getAttribute("d")),
         ys: [...host.querySelectorAll("use.line-marker")].map(m => m.getAttribute("y")),
+        band: host.querySelector(".line-band path").getAttribute("d"),
     }));
     await page.getByRole("button", { name: "Update readings" }).click();
     await page.waitForFunction(old => [...document.querySelectorAll("#lines path.line-series")]
@@ -81,9 +103,29 @@ try {
         const nodes = [...host.querySelectorAll("*")];
         const markers = host.querySelectorAll("use.line-marker");
         return nodes.length === old.nodes.length && nodes.every((n, i) => n === old.nodes[i]) &&
-            [1, 4].every(i => markers[i].getAttribute("y") !== old.ys[i]);
+            [1, 4].every(i => markers[i].getAttribute("y") !== old.ys[i]) &&
+            host.querySelector(".line-band path").getAttribute("d") !== old.band;
     }, before), true, "Redraw must reuse both paths and all markers while moving both middle points");
     assert.deepEqual(errors, []);
+
+    const offlineContext = await browser.newContext({ offline: true });
+    const offlinePage = await offlineContext.newPage();
+    const requests = [];
+    offlinePage.on("request", request => requests.push(request.url()));
+    await offlinePage.setContent('<div id="lines"></div><div id="bars"></div>');
+    await offlinePage.addScriptTag({ content: `(() => {
+        const module = { exports: {} }, exports = module.exports;
+        ${embedded}
+        globalThis.drawOffline = module.exports.drawOffline;
+    })();` });
+    assert.deepEqual(await offlinePage.evaluate(async () => {
+        const { line, bars } = await globalThis.drawOffline();
+        return [line.querySelectorAll(".line-marker").length, line.querySelectorAll(".line-band path").length,
+            bars.querySelectorAll(".bar").length];
+    }), [2, 2, 1]);
+    assert.deepEqual(requests, [], "Embedded line and bar draws made a network request");
+    await offlineContext.close();
+    console.log("CommonJS embedded line and bar renders passed with networking disabled.");
     console.log(`Verified ${manifest.name}@${manifest.version} in Chromium ${browser.version()} at /demo/.`);
     console.log(`Three chart types rendered, all line nodes retained, WASM loaded from ${new URL(wasm.url()).pathname}`);
 } finally {

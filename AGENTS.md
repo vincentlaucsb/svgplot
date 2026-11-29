@@ -54,3 +54,10 @@ banner, `package.json`, `wasm/npm/manifest.json`, and `package-lock.json`) is ma
   different source version.
 - When adding a new version-bearing file, add it to the `markers` list in the
   script in the same change.
+
+Use public sources for dependency manifests and lockfiles. Never use
+local `file:` or `file://` dependencies or vendored tarballs. Verify
+the public npm registry and GitHub tags, releases, and default branch as
+the authoritative version sources. Only reuse main or master checkouts
+between merges. For all other work, create a fresh worktree from the
+verified public default branch.

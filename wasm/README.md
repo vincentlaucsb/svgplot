@@ -51,7 +51,16 @@ For a numeric calendar, supply cells such as `{ date: "2026-01-05", value: 4 }`.
 
 Each call describes the complete chart. Omit a title or axis label, or set it to `false`, to hide it. Line and bar charts accept `width`, `height`, `yTicks` and `yTickMode` (`"auto"`, `"integer"` or `"continuous"`). Line charts also accept `xTicks`. Bar categories supply their own x tick labels, and calendars use native weekday and month labels. Set `legend: false` to hide an applicable legend. For a visible legend, set its `position` and optional `title`. Legend entries come from named series, segments or categories.
 
-Line charts retain their paths and markers. With `series`, every line uses the same x and y scales. Changes to coordinates or point counts can reuse the axes and legend while the shared extrema, resolved tick mode, series metadata and options stay fixed. A layout change or a series becoming empty triggers a native render. Named series keep their paths across reordering and recoloring. Duplicate names match by occurrence, unnamed series match by position, and markers match by point index within their series.
+Add `bands` beside `data` in a single-line chart, or on individual `series`
+items. Each band supplies a `label` and one finite, ordered `[low, high]` pair
+per center point. An interleaved `Float64Array` of lows and highs also works.
+The y-axis includes band endpoints. Translucent fills draw in caller order
+below all center lines and markers. Set `color` to override the series color,
+and `dashedEdges: true` to draw the upper and lower boundaries. See the [line
+chart guide](../docs/line-charts.md#add-range-bands) for examples.
+
+Line charts retain their paths and markers. With `series`, every line uses the same x and y scales. Changes to coordinates or point counts can reuse the axes and legend while the shared extrema, resolved tick mode, series metadata and options stay fixed. A layout change or a series becoming empty triggers a native render. Named series keep their paths across reordering and recoloring. Duplicate names match by occurrence, unnamed series match by position, and markers match by point index within their series. Bands match by label
+and occurrence within each series, with unnamed bands matched by position.
 
 All three bar modes retain rectangles. Simple bars match by category index. Within each grouped or stacked category, named segments match by label and occurrence, and unnamed segments match by position.
 
@@ -91,7 +100,8 @@ await lineChart("#timeline", {
 
 ### npm tarball
 
-From the repository root, use a current Node.js 22.x release, Python 3, and an activated Emscripten 6.0.0 SDK to reproduce the CI build.
+From the repository root, use a current Node.js 22.x release, Python 3, and an activated Emscripten 6.0.0 SDK with its Closure compiler dependencies
+installed to reproduce the CI build.
 
 ```sh
 npm ci
@@ -100,13 +110,18 @@ npx playwright install chromium
 npm run test:npm
 ```
 
-`pack:npm` produces the browser package in `out/npm/`. To try it before publication, use `npm install /absolute/path/to/svgplot-wasm-1.0.0.tgz` in a browser app and import from `"svgplot-wasm"`. The tarball includes the compiled renderer, TypeScript declarations and third-party notices. [Package quickstart](npm/README.md)
+`pack:npm` produces the browser package in `out/npm/`. To try it before publication, use `npm install /absolute/path/to/svgplot-wasm-VERSION.tgz` in a browser app and import from `"svgplot-wasm"`. The tarball includes the compiled renderer, TypeScript declarations and third-party notices. [Package quickstart](npm/README.md)
 
-`test:npm` installs that exact tarball into a fresh temporary copy of a TypeScript + Vite app, builds for `/demo/`, and serves the production files there. Chromium checks the WASM request, all three chart types, and path and marker identity across a multi-series redraw.
+`test:npm` installs that exact tarball into a fresh temporary copy of a TypeScript + Vite app, builds for `/demo/`, and serves the production files there. Chromium checks the default WASM request and all three chart types, plus an
+embedded CommonJS bundle that renders a line and bars with networking disabled.
 
 ### Development build
 
-Activate an Emscripten SDK so `em++` is on PATH. Install Python 3 and Node.js. Native and WASM builds use the bundled header in `third_party/svg`. From the repository root, run
+Activate an Emscripten SDK so `em++` is on PATH. Install Python 3 and Node.js.
+If the SDK's `upstream/emscripten` directory lacks Closure, run
+`npm ci --omit=dev --prefix /path/to/emsdk/upstream/emscripten`.
+Native and WASM builds use the bundled header in `third_party/svg`.
+From the repository root, run
 
 ```sh
 npm ci

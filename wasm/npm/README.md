@@ -3,14 +3,11 @@
 Draw SVG line charts, bar charts, and calendar heatmaps in the browser. The package includes TypeScript declarations and a prebuilt WebAssembly renderer.
 
 ```sh
-npm install svgplot-wasm@1.0.0
+npm install svgplot-wasm
 ```
 
-Each GitHub release includes a browser tarball built from the tagged C++ source and its SHA-256 checksum. To use that build directly:
-
-```sh
-npm install https://github.com/vincentlaucsb/svgplot/releases/download/1.0.0/svgplot-wasm-1.0.0.tgz
-```
+Each [GitHub release](https://github.com/vincentlaucsb/svgplot/releases)
+includes an installable browser tarball and its SHA-256 checksum.
 
 Given a page with `<div id="temperature"></div>`, this module draws two lines on shared axes.
 
@@ -32,8 +29,23 @@ await lineChart("#temperature", readings);
 
 Call `lineChart` again with the same container to update its paths and markers. Each call resolves to the live SVG element. Import `barChart` for simple, grouped or stacked bars and `heatmapChart` for calendar heatmaps.
 
-The library runs in the browser and loads its WASM binary on the first chart call. In a Vite app, import from `svgplot-wasm` and set Vite's `base` to your deployment path. The production build emits the binary with the other assets. Your static server should serve `.wasm` files as `application/wasm`.
+The default entry point loads its WASM binary on the first chart call. For
+an offline host, import the same chart functions from `svgplot-wasm/embedded`.
+Bundlers can include that entry point in a CommonJS bundle. It initializes
+from inline WASM bytes and requires no network access.
 
-When bundling for an embedded host, call `initializeSvgplot({ wasmBinary })` with a `Uint8Array` before drawing, or pass `{ wasmUrl }` to override the browser URL. The `svgplot-wasm/line-engine.wasm` export lets a bundler include the binary locally. The renderer's JavaScript glue does not require `unsafe-eval`. Browser policies can permit WebAssembly with `wasm-unsafe-eval`. Mounted SVG includes embedded styles, which are subject to the host's style policy.
+```ts
+import { lineChart } from "svgplot-wasm/embedded";
+
+await lineChart("#temperature", {
+    data: [[8, 14], [12, 19], [16, 17]],
+    bands: [{ label: "Expected range", ranges: [[10, 18], [14, 23], [12, 21]], dashedEdges: true }],
+});
+```
+
+Use one entry point consistently to share an initialized renderer within your
+app. In a Vite app, import from `svgplot-wasm` and set Vite's `base` to your deployment path. The production build emits the binary with the other assets. Your static server should serve `.wasm` files as `application/wasm`.
+
+To configure the default entry point, call `initializeSvgplot({ wasmBinary })` with a `Uint8Array` before drawing, or pass `{ wasmUrl }` to override the browser URL. The `svgplot-wasm/line-engine.wasm` export lets a bundler include the binary locally. The renderer's JavaScript glue does not require `unsafe-eval`. Browser policies can permit WebAssembly with `wasm-unsafe-eval`. Mounted SVG includes embedded styles, which are subject to the host's style policy.
 
 [Chart types, options and examples](https://github.com/vincentlaucsb/svgplot/blob/HEAD/wasm/README.md)

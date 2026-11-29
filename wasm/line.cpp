@@ -18,13 +18,37 @@ std::string render_line(const emscripten::val& coordinates) {
     return svgplot::LineChart().series("", read_points(coordinates)).render().str();
 }
 
+std::vector<svgplot::LineBand> read_bands(const emscripten::val& items) {
+    std::vector<svgplot::LineBand> bands;
+    if (items.isUndefined()) return bands;
+    const auto count = browser::length(items, "Line bands");
+    bands.reserve(count);
+    for (unsigned i = 0; i < count; ++i) {
+        const auto item = items[i];
+        const auto packed = emscripten::convertJSArrayToNumberVector<double>(item["ranges"]);
+        if (packed.size() % 2 != 0) {
+            throw std::invalid_argument("Expected pairs of line band values");
+        }
+        const auto dashed = item["dashedEdges"];
+        svgplot::LineBand band{browser::text(item, "label"), {}, browser::color(item),
+                               !dashed.isUndefined() && dashed.as<bool>()};
+        band.ranges.reserve(packed.size() / 2);
+        for (std::size_t j = 0; j < packed.size(); j += 2) {
+            band.ranges.push_back({packed[j], packed[j + 1]});
+        }
+        bands.push_back(std::move(band));
+    }
+    return bands;
+}
+
 std::vector<svgplot::Series> read_series(const emscripten::val& items) {
     std::vector<svgplot::Series> series;
     const auto count = browser::length(items, "Line series");
     series.reserve(count);
     for (unsigned i = 0; i < count; ++i) {
         const auto item = items[i];
-        series.push_back({browser::text(item, "label"), read_points(item["data"]), browser::color(item)});
+        series.push_back({browser::text(item, "label"), read_points(item["data"]), browser::color(item),
+                          read_bands(item["bands"])});
     }
     return series;
 }
@@ -72,7 +96,22 @@ emscripten::val series_update(std::vector<svgplot::Series> series, const emscrip
     if (!multi) return line_geometry(series.front().points, scales);
     auto lines = val::array();
     for (const auto& item : series) {
-        if (!item.points.empty()) lines.call<void>("push", line_geometry(item.points, scales));
+        if (item.points.empty()) continue;
+        auto line = line_geometry(item.points, scales);
+        if (!item.bands.empty()) {
+            auto bands = val::array();
+            for (const auto& band : item.bands) {
+                const auto geometry = detail::line_band_geometry(item.points, band, scales);
+                auto paths = val::array();
+                paths.call<void>("push", geometry.fill);
+                if (band.dashed_edges) {
+                    paths.call<void>("push", geometry.edges);
+                }
+                bands.call<void>("push", paths);
+            }
+            line.set("bands", bands);
+        }
+        lines.call<void>("push", line);
     }
     update.set("lines", lines);
     return update;

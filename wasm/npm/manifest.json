@@ -1,12 +1,16 @@
 {
   "name": "svgplot-wasm",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "SVG line charts, bar charts and calendar heatmaps for the browser, powered by C++ and WebAssembly",
   "type": "module",
   "exports": {
     ".": {
       "types": "./charts.d.ts",
       "import": "./charts.js"
+    },
+    "./embedded": {
+      "types": "./embedded/index.d.ts",
+      "import": "./embedded/index.js"
     },
     "./line-engine.wasm": {
       "types": "./line-engine.wasm.d.ts",

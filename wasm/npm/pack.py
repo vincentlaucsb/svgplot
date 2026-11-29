@@ -23,6 +23,9 @@ with TemporaryDirectory(dir=destination) as tmp:
                  "charts.d.ts", "line.d.ts", "chart-types.d.ts"):
         shutil.copy(build / name, stage)
     shutil.copy(here / "line-engine.wasm.d.ts", stage)
+    (stage / "embedded").mkdir()
+    for name in ("index.js", "index.d.ts", "line.js", "line.d.ts", "chart-types.d.ts", "line-engine.mjs"):
+        shutil.copy(build / "embedded" / name, stage / "embedded")
 
     notices = stage / "licenses"
     notices.mkdir()

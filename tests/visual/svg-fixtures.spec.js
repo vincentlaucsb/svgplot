@@ -36,6 +36,14 @@ const charts = [
     viewBox: "-96.9 -57.6 841.3 438.0",
   },
   {
+    name: "two-band-line-with-dashed-edges",
+    file: "tests/fixtures/line_bands.svg",
+    width: 634,
+    height: 397,
+    responsive: true,
+    viewBox: "-9.2 -57.6 633.6 396.8",
+  },
+  {
     name: "volume-chart",
     file: "tests/fixtures/exercise_log_volume.svg",
     width: 744,

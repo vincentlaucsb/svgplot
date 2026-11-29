@@ -48,6 +48,7 @@ public:
         detail::add_axis_labels(plot, options);
 
         std::vector<LegendItem> legend_items;
+        bool has_band_label = false;
         for (std::size_t i = 0; i < series_.size(); ++i) {
             const auto& s = series_[i];
             if (!s.label.empty()) {
@@ -58,8 +59,19 @@ public:
                     LegendMarker::Line,
                 });
             }
+            for (const auto& band : s.bands) {
+                if (!band.label.empty()) {
+                    has_band_label = true;
+                    legend_items.push_back({
+                        band.label,
+                        detail::palette::series_color(band.color.empty() ? s.color : band.color, i),
+                        "",
+                        LegendMarker::Square,
+                    });
+                }
+            }
         }
-        if (legend_items.size() <= 1) {
+        if (legend_items.size() <= 1 && !has_band_label) {
             legend_items.clear();
         }
         const auto layout = detail::chart_layout(options);
@@ -81,6 +93,36 @@ public:
         marker_symbol->add_child<SVG::Circle>(marker_radius, marker_radius, marker_radius);
 
         detail::CssColorRegistry colors(detail::core_css_vars(root));
+        const auto color_var = detail::core_css_vars(root).var(detail::CoreCssVar::Color);
+        for (std::size_t i = 0; i < series_.size(); ++i) {
+            const auto& s = series_[i];
+            if (s.points.empty()) {
+                continue;
+            }
+            for (const auto& band : s.bands) {
+                const auto geometry = detail::line_band_geometry(s.points, band, scales);
+                const auto color = detail::palette::series_color(band.color.empty() ? s.color : band.color, i);
+                const auto color_class = colors.class_for(root, color);
+                auto* group = plot.add_child<SVG::Group>();
+                group->class_list().add("line-band").add(color_class);
+                group->set_attr("pointer-events", "none");
+                group->add_child<SVG::Path>()->set_attrs({
+                    {"d", geometry.fill},
+                    {"fill", color_var},
+                    {"fill-opacity", "0.18"},
+                });
+                if (band.dashed_edges) {
+                    group->add_child<SVG::Path>()->set_attrs({
+                        {"d", geometry.edges},
+                        {"fill", "none"},
+                        {"stroke", color_var},
+                        {"stroke-width", "1.2"},
+                        {"stroke-opacity", "0.7"},
+                        {"stroke-dasharray", "5 4"},
+                    });
+                }
+            }
+        }
         for (std::size_t i = 0; i < series_.size(); ++i) {
             const auto& s = series_[i];
             if (s.points.empty()) {

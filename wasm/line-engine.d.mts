@@ -9,7 +9,7 @@ export default function createEngine(options?: {
     prepareLineUpdate(coordinates: Float64Array, frame: number[] | undefined): LineUpdate;
     configuredLineUpdate(coordinates: Float64Array, frame: number[] | undefined, options: AxisOptions): LineUpdate;
     multiLineUpdate(options: MultiLineOptions, frame: number[] | undefined):
-        { svg: string; frame: number[] } | { lines: { path: string; origins: string }[] };
+        { svg: string; frame: number[] } | { lines: { path: string; origins: string; bands?: string[][] }[] };
     renderChart(kind: "line", options: MultiLineOptions): string;
     renderChart(kind: "bar", options: BarChartOptions): string;
     renderChart(kind: "heatmap", options: HeatmapOptions): string;

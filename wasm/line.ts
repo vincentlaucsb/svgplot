@@ -1,5 +1,5 @@
 import createEngine from "./line-engine.mjs";
-import type { AxisOptions, Bar, BarChartOptions, HeatmapOptions, LineChartOptions, LineData, MultiLineOptions } from "./chart-types.js";
+import type { AxisOptions, Bar, BarChartOptions, HeatmapOptions, LineBand, LineChartOptions, LineData, MultiLineOptions } from "./chart-types.js";
 export type * from "./chart-types.js";
 type Engine = Awaited<ReturnType<typeof createEngine>>;
 
@@ -18,13 +18,14 @@ export interface MountedLine {
 interface SeriesNodes {
     path: SVGPathElement;
     markers: SVGUseElement[];
+    bands: Map<string, SVGGElement>;
 }
 
 interface ChartState {
     scope: string;
     svg?: SVGSVGElement;
     line?: { key: string; mounted: MountedLine };
-    multiLine?: { key: string; frame: number[]; lines: Map<string, SeriesNodes> };
+    multiLine?: { key: string; frame: number[]; lines: Map<string, SeriesNodes>; single: boolean };
     bars?: {
         key: string;
         frame: { maximum: number; integer: boolean };
@@ -58,6 +59,21 @@ function packPoints(data: LineData): Float64Array {
         coordinates[2 * i + 1] = y;
     }
     return coordinates;
+}
+
+function packBand(band: LineBand) {
+    if (band.ranges instanceof Float64Array) return band;
+    if (!Array.isArray(band.ranges)) throw new TypeError("Expected an array of ranges or a Float64Array");
+    const ranges = new Float64Array(band.ranges.length * 2);
+    for (let i = 0; i < band.ranges.length; i++) {
+        const pair = band.ranges[i];
+        if (!Array.isArray(pair) || pair.length !== 2 || typeof pair[0] !== "number" || typeof pair[1] !== "number") {
+            throw new TypeError(`Expected [low, high] at range ${i}`);
+        }
+        ranges[2 * i] = pair[0];
+        ranges[2 * i + 1] = pair[1];
+    }
+    return { ...band, ranges };
 }
 
 function chartHost(target: string | HTMLElement) {
@@ -109,6 +125,10 @@ export async function lineChart(target: string | HTMLElement, options: LineChart
         if ("data" in options) throw new TypeError("Choose either data or series");
         return updateMultiLine(engine, host, state, options);
     }
+    if (options.bands !== undefined || state.multiLine?.single) {
+        const { data, bands, ...axes } = options;
+        return updateMultiLine(engine, host, state, { ...axes, series: [{ label: "", data, bands }] }, true);
+    }
     const { data, title, xLabel, yLabel, width, height, xTicks, yTicks, yTickMode, legend, xDomain, xTickLabels } = options;
     const axes = { title, xLabel, yLabel, width, height, xTicks, yTicks, yTickMode, xDomain, xTickLabels,
         legend: typeof legend === "object" && legend !== null ? { ...legend } : legend };
@@ -125,16 +145,17 @@ export async function lineChart(target: string | HTMLElement, options: LineChart
     return mounted.svg;
 }
 
-function updateMultiLine(engine: Engine, host: HTMLElement, state: ChartState, options: MultiLineOptions) {
+function updateMultiLine(engine: Engine, host: HTMLElement, state: ChartState, options: MultiLineOptions, single = false) {
     const { series: input, ...axes } = options;
     const series = input.map(item => {
         const data = packPoints(item.data);
         if (data.length) validate(data);
-        return { ...item, data };
+        return { ...item, data, bands: item.bands?.map(packBand) };
     });
     if (!series.some(item => item.data.length)) throw new RangeError("Line chart needs at least one point");
     // Empty series can still appear in the legend, but have no native path or markers.
-    const key = JSON.stringify([axes, series.map(s => [s.label, s.color, s.data.length > 0])]);
+    const key = JSON.stringify([axes, series.map(s => [s.label, s.color, s.data.length > 0,
+        s.bands?.map(band => [band.label, band.color, Boolean(band.dashedEdges)])])]);
     const previous = state.svg?.parentNode === host ? state.multiLine : undefined;
     const patch = engine.multiLineUpdate({ ...axes, series }, previous?.key === key ? previous.frame : undefined);
     if ("lines" in patch && previous) {
@@ -143,24 +164,58 @@ function updateMultiLine(engine: Engine, host: HTMLElement, state: ChartState, o
             const geometry = patch.lines[i++];
             setChanged(nodes.path, "d", geometry.path);
             updateMarkers(nodes.markers, geometry.origins.split(" "));
+            let bandIndex = 0;
+            for (const band of nodes.bands.values()) {
+                const paths = geometry.bands![bandIndex++];
+                for (const [index, path] of Array.from(band.children).entries()) {
+                    setChanged(path, "d", paths[index]);
+                }
+            }
         }
+        previous.single = single;
         return state.svg!;
     }
     if (!("svg" in patch)) throw new Error("Expected a full multi-series line chart");
     const fresh = parseSvg(host, patch.svg, state.scope);
     const paths = fresh.querySelectorAll<SVGPathElement>("path.line-series");
     const markers = Array.from(fresh.querySelectorAll<SVGUseElement>("use.line-marker"));
+    const bands = fresh.querySelectorAll<SVGGElement>("g.line-band");
     const lines = new Map<string, SeriesNodes>();
+    const previousSingle = single && state.line?.mounted.svg.parentNode === host
+        ? lineElements(state.line.mounted.svg) : undefined;
     const occurrences = new Map<string, number>();
     let offset = 0;
+    let bandOffset = 0;
     for (const [index, item] of series.entries()) {
         const occurrence = occurrences.get(item.label) ?? 0;
         occurrences.set(item.label, occurrence + 1);
         if (!item.data.length) continue;
         const id = JSON.stringify(item.label ? [item.label, occurrence] : [index]);
         const end = offset + item.data.length / 2;
-        const nodes = { path: paths[lines.size], markers: markers.slice(offset, end) };
-        const old = previous?.lines.get(id);
+        const nodes: SeriesNodes = {
+            path: paths[lines.size], markers: markers.slice(offset, end), bands: new Map(),
+        };
+        const old = previous?.lines.get(id) ??
+            (previousSingle ? { ...previousSingle, bands: new Map<string, SVGGElement>() } : undefined);
+        const bandOccurrences = new Map<string, number>();
+        for (const [index, band] of (item.bands ?? []).entries()) {
+            const occurrence = bandOccurrences.get(band.label) ?? 0;
+            bandOccurrences.set(band.label, occurrence + 1);
+            const bandId = JSON.stringify(band.label ? [band.label, occurrence] : [index]);
+            const group = bands[bandOffset++];
+            const oldBand = old?.bands.get(bandId);
+            if (oldBand) {
+                const oldChildren = Array.from(oldBand.children);
+                for (const [childIndex, child] of Array.from(group.children).entries()) {
+                    const retained = oldChildren[childIndex];
+                    if (retained) reuseElement(retained as SVGElement, child as SVGElement);
+                }
+                oldBand.replaceChildren(...Array.from(group.children));
+                nodes.bands.set(bandId, reuseElement(oldBand, group));
+            } else {
+                nodes.bands.set(bandId, group);
+            }
+        }
         if (old) {
             nodes.path = reuseElement(old.path, nodes.path);
             for (let j = 0; j < Math.min(old.markers.length, nodes.markers.length); ++j) {
@@ -173,7 +228,7 @@ function updateMultiLine(engine: Engine, host: HTMLElement, state: ChartState, o
     const svg = installSvg(host, fresh, state);
     state.line = undefined;
     state.bars = undefined;
-    state.multiLine = { key, frame: patch.frame, lines };
+    state.multiLine = { key, frame: patch.frame, lines, single };
     return svg;
 }
 

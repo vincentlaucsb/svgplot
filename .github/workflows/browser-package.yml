@@ -37,6 +37,7 @@ jobs:
           out/emsdk/emsdk install 6.0.0
           out/emsdk/emsdk activate 6.0.0
           source out/emsdk/emsdk_env.sh
+          npm ci --omit=dev --prefix out/emsdk/upstream/emscripten
           npm run pack:npm
       - run: npm run test:wasm-charts
       - run: npm run test:npm

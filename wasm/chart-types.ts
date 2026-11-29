@@ -22,11 +22,25 @@ export interface LineAxisOptions extends AxisOptions {
     xDomain?: readonly [min: number, max: number];
     xTickLabels?: ReadonlyArray<{ readonly value: number; readonly label: string }>;
 }
+/** One [low, high] range per center point, in the same order. */
+export interface LineBand {
+    label: string;
+    ranges: ReadonlyArray<readonly [low: number, high: number]> | Float64Array;
+    color?: string;
+    dashedEdges?: boolean;
+}
 export interface LineChartOptions extends LineAxisOptions {
     data: LineData;
+    bands?: readonly LineBand[];
+}
+export interface LineSeries {
+    label: string;
+    data: LineData;
+    color?: string;
+    bands?: readonly LineBand[];
 }
 export interface MultiLineOptions extends LineAxisOptions {
-    series: ReadonlyArray<{ label: string; data: LineData; color?: string }>;
+    series: readonly LineSeries[];
 }
 export interface Bar {
     label: string;
