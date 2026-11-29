@@ -154,10 +154,28 @@ inline LineBandGeometry line_band_geometry(const std::vector<Point>& points, con
     if (band.dashed_edges) {
         geometry.edges = geometry.fill;
     }
-    for (std::size_t i = points.size(); i > 0; --i) {
-        append_line_point(geometry.fill, " L ", {points[i - 1].x, band.ranges[i - 1].low}, scales);
+    const bool monotonic_x = std::ranges::is_sorted(points, std::ranges::less{}, &Point::x) ||
+                             std::ranges::is_sorted(points, std::ranges::greater{}, &Point::x);
+    if (monotonic_x) {
+        for (std::size_t i = points.size(); i > 0; --i) {
+            append_line_point(geometry.fill, " L ", {points[i - 1].x, band.ranges[i - 1].low}, scales);
+        }
+        geometry.fill += " Z";
+    } else {
+        // Backtracking would cancel overlapping areas in a single polygon. Give
+        // each segment the same winding so one path fills their union uniformly.
+        geometry.fill.clear();
+        for (std::size_t i = 1; i < points.size(); ++i) {
+            const auto left = points[i - 1].x <= points[i].x ? i - 1 : i;
+            const auto right = left == i ? i - 1 : i;
+            append_line_point(geometry.fill, i == 1 ? "M " : " M ",
+                              {points[left].x, band.ranges[left].high}, scales);
+            append_line_point(geometry.fill, " L ", {points[right].x, band.ranges[right].high}, scales);
+            append_line_point(geometry.fill, " L ", {points[right].x, band.ranges[right].low}, scales);
+            append_line_point(geometry.fill, " L ", {points[left].x, band.ranges[left].low}, scales);
+            geometry.fill += " Z";
+        }
     }
-    geometry.fill += " Z";
     if (band.dashed_edges) {
         for (std::size_t i = 0; i < points.size(); ++i) {
             append_line_point(geometry.edges, i == 0 ? " M " : " L ",

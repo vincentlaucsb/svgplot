@@ -177,6 +177,18 @@ try {
         await redrawBands({ ...options, data: center });
         check(groups().length === 0 && bandSvg.querySelector(".line-series") === centerPath,
             "Removing bands left old layers or replaced the center path");
+        const backtracking = {
+            data: [[0, 1], [1, 2], [2, 3]],
+            bands: [{ label: "Backtracking", ranges: [[0, 4], [0, 4], [0, 4]], dashedEdges: true }],
+        };
+        await redrawBands(backtracking);
+        const backtrackingFill = groups()[0].firstElementChild;
+        backtracking.data = [[0, 1], [2, 2], [0, 3]];
+        await redrawBands(backtracking);
+        check(groups()[0].firstElementChild === backtrackingFill, "Backtracking replaced the band path");
+        const box = backtrackingFill.getBBox();
+        check(backtrackingFill.isPointInFill(new DOMPoint(box.x + box.width / 2, box.y + box.height / 2)),
+            "A range band disappeared where its center points backtrack");
         for (const mode of ["grouped", "stacked"]) {
             const segmentHost = document.createElement("div");
             const seg = (label, value) => ({ label, value });
