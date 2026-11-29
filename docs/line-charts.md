@@ -37,3 +37,44 @@ await mountReadings(
 Add each station with `series()`, using the same coordinates, colors, and axis titles as the browser example. This program writes both states. Open `river.svg` for the original survey and `river-revised.svg` for the corrected readings.
 
 <<< @/examples/station-readings.cpp
+
+## Add range bands
+
+With svgplot 1.1 or later, supply a low and high value for each center point, in the same order. Bands
+share the center points' x coordinates. The chart includes their endpoints when
+setting its y-axis scale and choosing automatic ticks. Each band can include a
+label and color. The color defaults to the center series color. List broader
+or lighter bands first to draw them below the others. The chart draws the
+center lines and markers above every band.
+
+```ts
+import { lineChart } from "svgplot-wasm";
+
+await lineChart("#readings", {
+    data: [[8, 14], [12, 19], [16, 17]],
+    bands: [
+        { label: "Expected range", ranges: [[10, 18], [14, 23], [12, 21]], color: "#38bdf8" },
+        { label: "Typical range", ranges: [[12, 16], [19, 19], [15, 19]], color: "#2563eb", dashedEdges: true },
+    ],
+});
+```
+
+For multiple lines, put the same `bands` field on each applicable `series` item.
+Each endpoint must be finite, and a low can equal its high. Use `dashedEdges`
+to show boundaries, including where a range collapses along a segment. Band
+labels appear in the legend. Set `legend: false` to hide it.
+
+```cpp
+#include <svgplot/svgplot.hpp>
+#include <iostream>
+
+int main() {
+    const svgplot::Series readings{
+        "Readings", {{8, 14}, {12, 19}, {16, 17}}, "", {
+            {"Expected range", {{10, 18}, {14, 23}, {12, 21}}, "#38bdf8"},
+            {"Typical range", {{12, 16}, {19, 19}, {15, 19}}, "#2563eb", true},
+        },
+    };
+    std::cout << svgplot::LineChart().series(readings).render().str();
+}
+```

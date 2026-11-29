@@ -111,6 +111,84 @@ try {
         await barChart(lineHost, { data: rows });
         await redrawLines();
         check(!live.contains(southPath), "Reused a stale series after switching chart types");
+        const bandHost = document.createElement("div");
+        document.body.append(bandHost);
+        const center = [[0, 3], [1, 4], [2, 3]];
+        const broad = { label: "Broad", ranges: [[-2, 7], [1, 7], [0, 8]], color: "teal" };
+        const narrow = { label: "Narrow", ranges: new Float64Array([2, 4, 4, 4, 2, 5]), dashedEdges: true };
+        const bandOptions = { ...options, data: center, bands: [broad, narrow] };
+        const bandSvg = await lineChart(bandHost, { ...options, data: center });
+        const centerPath = bandSvg.querySelector(".line-series");
+        const centerMarker = bandSvg.querySelector(".line-marker");
+        const bandMarkup = svg => normalizeScope(svg).replace(/>\s+</g, "><");
+        async function redrawBands(spec = bandOptions) {
+            check(await lineChart(bandHost, spec) === bandSvg, "Replaced the root on band redraw");
+            const fresh = await lineChart(document.createElement("div"), spec);
+            check(bandMarkup(bandSvg) === bandMarkup(fresh), "Band redraw differs from a fresh render");
+        }
+        await redrawBands();
+        const groups = () => [...bandSvg.querySelectorAll("g.line-band")];
+        const [wideNode, narrowNode] = groups();
+        const edge = narrowNode.lastElementChild;
+        const fill = wideNode.firstElementChild;
+        const firstTick = bandSvg.querySelector(".y-tick");
+        const firstPath = fill.getAttribute("d");
+        check(bandSvg.querySelector(".line-series") === centerPath &&
+            bandSvg.querySelector(".line-marker") === centerMarker &&
+            bandSvg.querySelectorAll(".line-marker").length === center.length &&
+            narrowNode.nextElementSibling === centerPath &&
+            getComputedStyle(fill).fill === "rgb(0, 128, 128)" &&
+            getComputedStyle(fill).pointerEvents === "none" &&
+            edge.getAttribute("stroke-dasharray") === "5 4",
+        "Band paint order, color, marker count or edge style is wrong");
+        broad.ranges[1][0] = 2;
+        narrow.ranges[2] = 3;
+        await redrawBands();
+        check(groups()[0] === wideNode && wideNode.firstElementChild === fill && groups()[1] === narrowNode &&
+            narrowNode.lastElementChild === edge && bandSvg.querySelector(".y-tick") === firstTick &&
+            fill.getAttribute("d") !== firstPath, "Stable band update replaced nodes or skipped geometry");
+        broad.ranges[1][0] = 2.25; // Auto tick mode changes even with fixed extrema.
+        await redrawBands();
+        check(bandSvg.querySelector(".y-tick") !== firstTick && groups()[0] === wideNode,
+            "Band-only tick mode change did not rebuild axes and preserve the band");
+        broad.ranges[0][0] = -20;
+        await redrawBands();
+        narrow.dashedEdges = false;
+        bandOptions.bands.reverse();
+        await redrawBands();
+        check(groups()[0] === narrowNode && groups()[1] === wideNode && !bandSvg.contains(edge),
+            "Band reordering or edge removal lost identity or kept stale edges");
+        const goodBands = bandSvg.outerHTML;
+        for (const ranges of [[], [[1, 0], [1, 2], [1, 2]], [[0, Infinity], [1, 2], [1, 2]],
+            new Float64Array([1, 2, 3, 4, 5]), [[0, "1"], [1, 2], [1, 2]]]) {
+            let rejected = false;
+            try { await lineChart(bandHost, { ...bandOptions, bands: [{ label: "Invalid", ranges }] }); }
+            catch (error) { rejected = error instanceof Error; }
+            check(rejected && bandSvg.outerHTML === goodBands, "Invalid band changed the live chart");
+        }
+        const withBands = { label: "", data: center, bands: [broad] };
+        const multiBands = { ...options, series: [withBands, { label: "Other", data, bands: [{ ...narrow }] }] };
+        await redrawBands(multiBands);
+        check(groups().length === 2 && bandSvg.querySelectorAll(".line-marker").length === 6,
+            "Multiple series with bands changed marker count");
+        broad.ranges[1][0] = 1.25;
+        await redrawBands(multiBands);
+        await redrawBands();
+        await redrawBands({ ...options, data: center });
+        check(groups().length === 0 && bandSvg.querySelector(".line-series") === centerPath,
+            "Removing bands left old layers or replaced the center path");
+        const backtracking = {
+            data: [[0, 1], [1, 2], [2, 3]],
+            bands: [{ label: "Backtracking", ranges: [[0, 4], [0, 4], [0, 4]], dashedEdges: true }],
+        };
+        await redrawBands(backtracking);
+        const backtrackingFill = groups()[0].firstElementChild;
+        backtracking.data = [[0, 1], [2, 2], [0, 3]];
+        await redrawBands(backtracking);
+        check(groups()[0].firstElementChild === backtrackingFill, "Backtracking replaced the band path");
+        const box = backtrackingFill.getBBox();
+        check(backtrackingFill.isPointInFill(new DOMPoint(box.x + box.width / 2, box.y + box.height / 2)),
+            "A range band disappeared where its center points backtrack");
         for (const mode of ["grouped", "stacked"]) {
             const segmentHost = document.createElement("div");
             const seg = (label, value) => ({ label, value });

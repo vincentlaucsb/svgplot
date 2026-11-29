@@ -163,3 +163,44 @@ jobs:
             svgplot-wasm-*.tgz
             SHA256SUMS
           fail_on_unmatched_files: true
+
+  publish-npm:
+    name: Publish the tested tarball to npm
+    needs: [single-header, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    concurrency: npm-svgplot-wasm-${{ needs.single-header.outputs.tag }}
+    env:
+      RELEASE_TAG: ${{ needs.single-header.outputs.tag }}
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v4
+        with:
+          name: svgplot-browser-package
+      - name: Verify and publish svgplot-wasm
+        shell: bash
+        run: |
+          set -euo pipefail
+          tarball="svgplot-wasm-${RELEASE_TAG}.tgz"
+          sha256sum --check SHA256SUMS
+          test "$(tar -xOzf "$tarball" package/package.json | jq -r '.name + "@" + .version')" = "svgplot-wasm@${RELEASE_TAG}"
+          version_url="https://registry.npmjs.org/svgplot-wasm/${RELEASE_TAG}"
+          status=$(curl --silent --show-error --retry 3 --output version.json --write-out '%{http_code}' "$version_url")
+          case "$status" in
+            200)
+              expected="sha512-$(openssl dgst -sha512 -binary "$tarball" | openssl base64 -A)"
+              jq -e --arg expected "$expected" '.dist.integrity == $expected' version.json > /dev/null
+              echo "npm already has this exact tarball."
+              ;;
+            404)
+              npm publish "./$tarball" --access public --provenance --registry=https://registry.npmjs.org
+              ;;
+            *)
+              echo "npm registry returned HTTP $status for $version_url" >&2
+              exit 1
+              ;;
+          esac

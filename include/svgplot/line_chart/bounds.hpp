@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <charconv>
+#include <cmath>
 #include <limits>
 #include <stdexcept>
 #include <string>
@@ -31,6 +32,18 @@ inline LineDataBounds point_bounds(const std::vector<Series>& series) {
             bounds.x.max = std::max(bounds.x.max, p.x);
             bounds.y.min = std::min(bounds.y.min, p.y);
             bounds.y.max = std::max(bounds.y.max, p.y);
+        }
+        for (const auto& band : s.bands) {
+            if (band.ranges.size() != s.points.size()) {
+                throw std::invalid_argument("line band requires one range per series point");
+            }
+            for (const auto& range : band.ranges) {
+                if (!std::isfinite(range.low) || !std::isfinite(range.high) || range.low > range.high) {
+                    throw std::invalid_argument("line band requires finite, ordered low and high values");
+                }
+                bounds.y.min = std::min(bounds.y.min, range.low);
+                bounds.y.max = std::max(bounds.y.max, range.high);
+            }
         }
     }
     if (bounds.x.min == empty.min) {
@@ -75,6 +88,13 @@ inline bool integral_y_values(const std::vector<Series>& series) {
                 return false;
             }
         }
+        for (const auto& band : s.bands) {
+            for (const auto& range : band.ranges) {
+                if (!integral_value(range.low) || !integral_value(range.high)) {
+                    return false;
+                }
+            }
+        }
     }
     return found;
 }
@@ -95,22 +115,74 @@ inline LineScales line_scales(const LineDataBounds& data, bool integral_y,
             LinearScale(y_domain, {layout.plot_bottom, layout.plot_top}), mode};
 }
 
+inline void append_line_coordinate(std::string& data, double value) {
+    // Sign, integer digits, decimal point and six fractional digits fit even for DBL_MAX.
+    char buffer[std::numeric_limits<double>::max_exponent10 + 12];
+    const auto end = std::to_chars(buffer, buffer + sizeof(buffer), value, std::chars_format::fixed, 6).ptr;
+    data.append(buffer, end);
+}
+
+inline void append_line_point(std::string& data, const char* command, Point point, const LineScales& scales) {
+    data += command;
+    append_line_coordinate(data, scales.x.map(point.x));
+    data += ' ';
+    append_line_coordinate(data, scales.y.map(point.y));
+}
+
 inline std::string line_path_data(const std::vector<Point>& points, const LineScales& scales) {
     std::string data;
     data.reserve(points.size() * 26); // Typical " L 123.456789 123.456789" command.
-    const auto append_coordinate = [&data](double value) {
-        // Sign, integer digits, decimal point and six fractional digits fit even for DBL_MAX.
-        char buffer[std::numeric_limits<double>::max_exponent10 + 12];
-        const auto end = std::to_chars(buffer, buffer + sizeof(buffer), value, std::chars_format::fixed, 6).ptr;
-        data.append(buffer, end);
-    };
-    for (const auto& p : points) {
-        data += data.empty() ? "M " : " L ";
-        append_coordinate(scales.x.map(p.x));
-        data += ' ';
-        append_coordinate(scales.y.map(p.y));
+    for (const auto& point : points) {
+        append_line_point(data, data.empty() ? "M " : " L ", point, scales);
     }
     return data;
+}
+
+struct LineBandGeometry {
+    std::string fill;
+    std::string edges;
+};
+
+inline LineBandGeometry line_band_geometry(const std::vector<Point>& points, const LineBand& band,
+                                           const LineScales& scales) {
+    LineBandGeometry geometry;
+    geometry.fill.reserve(points.size() * 52 + 2);
+    for (std::size_t i = 0; i < points.size(); ++i) {
+        append_line_point(geometry.fill, i == 0 ? "M " : " L ",
+                          {points[i].x, band.ranges[i].high}, scales);
+    }
+    if (band.dashed_edges) {
+        geometry.edges = geometry.fill;
+    }
+    const bool monotonic_x = std::ranges::is_sorted(points, std::ranges::less{}, &Point::x) ||
+                             std::ranges::is_sorted(points, std::ranges::greater{}, &Point::x);
+    if (monotonic_x) {
+        for (std::size_t i = points.size(); i > 0; --i) {
+            append_line_point(geometry.fill, " L ", {points[i - 1].x, band.ranges[i - 1].low}, scales);
+        }
+        geometry.fill += " Z";
+    } else {
+        // Backtracking would cancel overlapping areas in a single polygon. Give
+        // each segment the same winding so one path fills their union uniformly.
+        geometry.fill.clear();
+        for (std::size_t i = 1; i < points.size(); ++i) {
+            const auto left = points[i - 1].x <= points[i].x ? i - 1 : i;
+            const auto right = left == i ? i - 1 : i;
+            append_line_point(geometry.fill, i == 1 ? "M " : " M ",
+                              {points[left].x, band.ranges[left].high}, scales);
+            append_line_point(geometry.fill, " L ", {points[right].x, band.ranges[right].high}, scales);
+            append_line_point(geometry.fill, " L ", {points[right].x, band.ranges[right].low}, scales);
+            append_line_point(geometry.fill, " L ", {points[left].x, band.ranges[left].low}, scales);
+            geometry.fill += " Z";
+        }
+    }
+    if (band.dashed_edges) {
+        for (std::size_t i = 0; i < points.size(); ++i) {
+            append_line_point(geometry.edges, i == 0 ? " M " : " L ",
+                              {points[i].x, band.ranges[i].low}, scales);
+        }
+    }
+    return geometry;
 }
 
 } // namespace svgplot::detail

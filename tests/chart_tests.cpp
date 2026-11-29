@@ -6,6 +6,8 @@
 #include <cstddef>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
+#include <limits>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -128,6 +130,69 @@ TEST_CASE("Line chart SVG contains title, axes, ticks, path, and markers") {
     CHECK(svg.find("<use class=\"line-marker svgplot-color-") != std::string::npos);
     CHECK(svg.find("<path") != std::string::npos);
     CHECK(svg.find("<circle") != std::string::npos);
+}
+
+TEST_CASE("Line bands affect axes and appear below all center marks") {
+    const svgplot::Series modeled{"Forecast", {{0, 6}, {1, 8}, {2, 7}}, "", {
+        {"Broad interval", {{-1, 10}, {2, 12}, {3, 12}}, "#208080"},
+        {"Narrow <interval>", {{4, 8}, {8, 8}, {5.5, 10}}, "#402080", true},
+    }};
+    const svgplot::Series observed{"Observed", {{0, 7}, {2, 6}}, ""};
+    const std::vector series{observed, modeled};
+    const auto bounds = svgplot::detail::point_bounds(series);
+    CHECK(bounds.y.min == -1);
+    CHECK(bounds.y.max == 12);
+    CHECK_FALSE(svgplot::detail::integral_y_values(series));
+    const auto svg = svgplot::line_chart(series).str();
+    CHECK(count_occurrences(svg, "<g class=\"line-band ") == 2);
+    CHECK(count_occurrences(svg, "<use class=\"line-marker ") == 5);
+    CHECK(count_occurrences(svg, "stroke-dasharray=\"5 4\"") == 1);
+    CHECK(count_occurrences(svg, "fill-opacity=\"0.18\"") == 2);
+    CHECK(svg.rfind("<g class=\"line-band ") < svg.find("class=\"line-series "));
+    CHECK(svg.find(">Broad interval</text>") < svg.find(">Narrow &lt;interval&gt;</text>"));
+    CHECK(svg.find("--svgplot-color: #208080;") < svg.find("--svgplot-color: #402080;"));
+
+    auto collapsed = modeled;
+    collapsed.bands = {{"Exact", {{6, 6}, {8, 8}, {7, 7}}, "", true}};
+    CHECK(svgplot::detail::integral_y_values({collapsed}));
+    const auto exact = svgplot::LineChart().series(collapsed).render().str();
+    CHECK(count_occurrences(exact, "<use class=\"line-marker ") == 3);
+    CHECK(exact.find(">Exact</text>") != std::string::npos);
+}
+
+TEST_CASE("Two-band line chart matches its visual fixture") {
+    svgplot::ChartOptions options;
+    options.title = "River temperature forecast";
+    options.x_label = "Forecast day";
+    options.y_label = "Temperature (\xC2\xB0" "C)";
+    options.width = 640;
+    options.height = 360;
+    options.x_ticks = 7;
+    const svgplot::Series forecast{
+        "Forecast", {{1, 12}, {2, 15}, {3, 17}, {4, 16}, {5, 20}, {6, 18}, {7, 21}}, "#123d70", {
+            {"Expected range", {{9, 16}, {10, 19}, {12, 21}, {10, 21}, {13, 26}, {11, 24}, {14, 28}}, "#5aa9e6"},
+            {"Typical range", {{11, 14}, {13, 17}, {15, 19}, {14, 18}, {17, 23}, {15, 21}, {18, 24}}, "#2b6cb0", true},
+        },
+    };
+    const auto fixture_path = std::filesystem::path(__FILE__).parent_path() / "fixtures/line_bands.svg";
+    std::ifstream fixture(fixture_path);
+    REQUIRE(fixture.is_open());
+    const std::string expected{std::istreambuf_iterator<char>(fixture), {}};
+    CHECK(svgplot::LineChart().series(forecast).render(options).str() == expected);
+}
+
+TEST_CASE("Line band ranges must align with points and be finite and ordered") {
+    svgplot::Series series{"", {{0, 1}}, "", {{"Band", {}}}};
+    CHECK_THROWS_AS(svgplot::line_chart({series}), std::invalid_argument);
+    for (const auto invalid : {svgplot::BandRange{3, 1},
+                              svgplot::BandRange{1, std::numeric_limits<double>::infinity()},
+                              svgplot::BandRange{std::numeric_limits<double>::quiet_NaN(), 1}}) {
+        series.bands.front().ranges = {invalid};
+        CHECK_THROWS_AS(svgplot::line_chart({series}), std::invalid_argument);
+    }
+    series.bands.front().ranges = {{1, 1}};
+    const auto valid = svgplot::line_chart({series}).str();
+    CHECK(count_occurrences(valid, "<use class=\"line-marker ") == 1);
 }
 
 TEST_CASE("Line chart renders a series legend") {

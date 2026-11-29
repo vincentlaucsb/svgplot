@@ -11,7 +11,10 @@ function readings(updated: boolean): MultiLineOptions {
             { value: 4, label: "Apr 5" },
         ],
         series: [
-            { label: "North", data: [[0, 0], [1, updated ? 3 : 1], [2, 4]] },
+            {
+                label: "North", data: [[0, 0], [1, updated ? 3 : 1], [2, 4]],
+                bands: [{ label: "North interval", ranges: [[-1, 1], [0, updated ? 4 : 2], [3, 5]], dashedEdges: true }],
+            },
             { label: "South", data: [[0, 4], [1, updated ? 1 : 2], [2, 0]] },
         ],
     };
