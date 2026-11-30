@@ -57,33 +57,48 @@ inline void merge_axis_field(AxisSetting<T>& side, const AxisSetting<T>& role,
     side = role;
 }
 
-inline CartesianKeyAxisOptions merge_key_axis(CartesianKeyAxisOptions side, const CartesianKeyAxisOptions& role,
-                                       std::string_view side_name) {
-    merge_axis_field(side.type, role.type, side_name, "key", "type");
-    merge_axis_field(side.label, role.label, side_name, "key", "label");
-    merge_axis_field(side.categories, role.categories, side_name, "key", "categories");
-    merge_axis_field(side.ticks, role.ticks, side_name, "key", "ticks");
-    merge_axis_field(side.domain, role.domain, side_name, "key", "domain");
-    merge_axis_field(side.format, role.format, side_name, "key", "format");
-    if (axis_field_configured(side.color) || axis_field_configured(side.tick_mode) ||
-        axis_field_configured(role.color) || axis_field_configured(role.tick_mode)) {
-        throw std::invalid_argument("Key axes do not support color or tick_mode");
-    }
-    return side;
+inline void merge_key_axis_fields(CartesianKeyAxisOptions& side, const CartesianKeyAxisOptions& role,
+                                  std::string_view side_name, std::string_view role_name) {
+    merge_axis_field(side.type, role.type, side_name, role_name, "type");
+    merge_axis_field(side.label, role.label, side_name, role_name, "label");
+    merge_axis_field(side.categories, role.categories, side_name, role_name, "categories");
+    merge_axis_field(side.ticks, role.ticks, side_name, role_name, "ticks");
+    merge_axis_field(side.domain, role.domain, side_name, role_name, "domain");
+    merge_axis_field(side.format, role.format, side_name, role_name, "format");
+    merge_axis_field(side.color, role.color, side_name, role_name, "color");
+    merge_axis_field(side.tick_mode, role.tick_mode, side_name, role_name, "tick_mode");
 }
 
-inline CartesianValueAxisOptions merge_value_axis(CartesianValueAxisOptions side, const CartesianValueAxisOptions& role,
-                                         std::string_view side_name, std::string_view role_name) {
+inline void merge_value_axis_fields(CartesianValueAxisOptions& side, const CartesianValueAxisOptions& role,
+                                    std::string_view side_name, std::string_view role_name) {
     merge_axis_field(side.label, role.label, side_name, role_name, "label");
     merge_axis_field(side.color, role.color, side_name, role_name, "color");
     merge_axis_field(side.ticks, role.ticks, side_name, role_name, "ticks");
     merge_axis_field(side.tick_mode, role.tick_mode, side_name, role_name, "tick_mode");
     merge_axis_field(side.domain, role.domain, side_name, role_name, "domain");
     merge_axis_field(side.format, role.format, side_name, role_name, "format");
+    merge_axis_field(side.type, role.type, side_name, role_name, "type");
+    merge_axis_field(side.categories, role.categories, side_name, role_name, "categories");
+    merge_axis_field(side.key_domain, role.key_domain, side_name, role_name, "domain");
+}
+
+inline CartesianKeyAxisOptions merge_key_axis(CartesianKeyAxisOptions side, const CartesianKeyAxisOptions& role,
+                                             std::string_view side_name) {
+    if (axis_field_configured(side.color) || axis_field_configured(side.tick_mode) ||
+        axis_field_configured(role.color) || axis_field_configured(role.tick_mode)) {
+        throw std::invalid_argument("Key axes do not support color or tick_mode");
+    }
+    merge_key_axis_fields(side, role, side_name, "key");
+    return side;
+}
+
+inline CartesianValueAxisOptions merge_value_axis(CartesianValueAxisOptions side, const CartesianValueAxisOptions& role,
+                                                 std::string_view side_name, std::string_view role_name) {
     if (axis_field_configured(side.type) || axis_field_configured(side.categories) || axis_field_configured(side.key_domain) ||
         axis_field_configured(role.type) || axis_field_configured(role.categories) || axis_field_configured(role.key_domain)) {
         throw std::invalid_argument("Value axes do not support key axis properties");
     }
+    merge_value_axis_fields(side, role, side_name, role_name);
     return side;
 }
 
@@ -138,11 +153,9 @@ inline void promote_axis_field(AxisSetting<T>& target, T& source) {
     if (source != T{}) target = std::move(source);
 }
 
-inline CartesianChartOptions cartesian_chart_options(ChartOptions options) {
-    auto axes = std::move(options.axes);
-    CartesianChartOptions result{};
-    static_cast<ChartOptions&>(result) = std::move(options);
-    auto& key = result.axes.bottom;
+inline CartesianAxisDeclarations promote_axis_declarations(CartesianAxes axes) {
+    CartesianAxisDeclarations result{};
+    auto& key = result.bottom;
     promote_axis_field(key.type, axes.bottom.type);
     promote_axis_field(key.label, axes.bottom.label);
     promote_axis_field(key.categories, axes.bottom.categories);
@@ -157,9 +170,26 @@ inline CartesianChartOptions cartesian_chart_options(ChartOptions options) {
         promote_axis_field(target.domain, source.domain);
         promote_axis_field(target.format, source.format);
     };
-    promote_value(result.axes.left, axes.left);
-    promote_value(result.axes.right, axes.right);
+    promote_value(result.left, axes.left);
+    promote_value(result.right, axes.right);
     return result;
+}
+
+inline CartesianChartOptions cartesian_chart_options(ChartOptions options) {
+    CartesianChartOptions result{};
+    result.axes = promote_axis_declarations(std::exchange(options.axes, {}));
+    static_cast<ChartOptions&>(result) = std::move(options);
+    return result;
+}
+
+inline void merge_base_axis_declarations(CartesianChartOptions& options) {
+    auto& base = static_cast<ChartOptions&>(options);
+    if (!has_shared_axes(base.axes)) return;
+    // Preserve settings applied by existing helpers that take ChartOptions&.
+    const auto axes = promote_axis_declarations(std::exchange(base.axes, {}));
+    merge_key_axis_fields(options.axes.bottom, axes.bottom, "bottom", "ChartOptions::axes.bottom");
+    merge_value_axis_fields(options.axes.left, axes.left, "left", "ChartOptions::axes.left");
+    merge_value_axis_fields(options.axes.right, axes.right, "right", "ChartOptions::axes.right");
 }
 
 inline std::size_t axis_index(YAxis axis) {

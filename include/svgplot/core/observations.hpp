@@ -163,14 +163,6 @@ inline BottomAxisType bottom_type(const std::vector<CartesianSeries>& series,
     return strings && !numeric_strings ? BottomAxisType::Category : BottomAxisType::Numeric;
 }
 
-inline YAxis series_axis(const SeriesStyle& style) {
-    if (!style.value_axis) return style.y_axis;
-    if (style.y_axis == YAxis::Right && *style.value_axis == ValueAxis::Primary) {
-        throw std::invalid_argument("Conflicting series options y_axis and value_axis");
-    }
-    return *style.value_axis == ValueAxis::Secondary ? YAxis::Right : YAxis::Left;
-}
-
 struct ResolvedSeries {
     Series series;
     YAxis axis;
@@ -270,7 +262,7 @@ inline ResolvedObservations resolve_observations(const std::vector<CartesianSeri
     bool has_points = false;
     result.series.reserve(input.size());
     for (const auto& item : input) {
-        ResolvedSeries output{{item.label, {}, item.style.color, item.bands}, series_axis(item.style)};
+        ResolvedSeries output{{item.label, {}, item.style.color, item.bands}, item.style.y_axis};
         output.series.points.reserve(item.observations.size());
         std::set<double> unique;
         for (const auto& observation : item.observations) {

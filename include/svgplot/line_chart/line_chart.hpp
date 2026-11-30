@@ -28,7 +28,7 @@ namespace svgplot {
 class LineChart {
 public:
     LineChart& series(std::string label, std::vector<Point> points, SeriesStyle style = {}) {
-        return series(Series{std::move(label), std::move(points), std::move(style.color), {}, detail::series_axis(style)});
+        return series(Series{std::move(label), std::move(points), std::move(style.color), {}, style.y_axis});
     }
 
     LineChart& series(Series series) {
@@ -87,7 +87,7 @@ public:
     [[nodiscard]] Chart render(ChartOptions options = {}) const {
         if (!cartesian_.empty()) {
             const bool legacy_numeric = !detail::has_shared_axes(options.axes) &&
-                std::ranges::all_of(cartesian_, [](const auto& item) { return detail::series_axis(item.style) == YAxis::Left; }) &&
+                std::ranges::all_of(cartesian_, [](const auto& item) { return item.style.y_axis == YAxis::Left; }) &&
                 detail::bottom_type(cartesian_, options.axes.bottom) == BottomAxisType::Numeric;
             if (!legacy_numeric) return detail::render_cartesian(cartesian_, detail::cartesian_chart_options(std::move(options)), false);
             auto resolved = detail::resolve_observations(cartesian_, options.axes.bottom, false);
@@ -102,8 +102,9 @@ public:
         return render_legacy(series_, std::move(options));
     }
 
-    template <std::same_as<CartesianChartOptions> Options>
+    template <typename Options> requires std::derived_from<Options, CartesianChartOptions>
     [[nodiscard]] Chart render(Options options) const {
+        detail::merge_base_axis_declarations(options);
         if (!detail::has_shared_axes(options.axes)) return render(static_cast<ChartOptions&&>(options));
         return render_shared(std::move(options));
     }
@@ -257,6 +258,13 @@ inline Chart line_chart(const std::vector<Series>& series, ChartOptions options 
     for (const auto& item : series) {
         chart.series(item);
     }
+    return chart.render(std::move(options));
+}
+
+template <typename Options> requires std::derived_from<Options, CartesianChartOptions>
+inline Chart line_chart(const std::vector<Series>& series, Options options) {
+    LineChart chart;
+    for (const auto& item : series) chart.series(item);
     return chart.render(std::move(options));
 }
 

@@ -199,8 +199,9 @@ public:
         return Chart(std::move(root));
     }
 
-    template <std::same_as<CartesianChartOptions> Options>
+    template <typename Options> requires std::derived_from<Options, CartesianChartOptions>
     [[nodiscard]] Chart render(Options options) const {
+        detail::merge_base_axis_declarations(options);
         if (!cartesian_.empty()) return detail::render_cartesian(cartesian_, std::move(options), true, layout_, orientation_);
         if (bars_.empty() && groups_.empty() && stacks_.empty()) {
             throw std::invalid_argument("bar chart requires at least one bar");
@@ -223,8 +224,9 @@ public:
         return {std::move(chart), std::move(indices)};
     }
 
-    template <std::same_as<CartesianChartOptions> Options>
+    template <typename Options> requires std::derived_from<Options, CartesianChartOptions>
     [[nodiscard]] std::pair<Chart, std::vector<std::size_t>> render_indexed_segments(Options options) const {
+        detail::merge_base_axis_declarations(options);
         if (groups_.empty() && stacks_.empty()) throw std::invalid_argument("segmented chart requires at least one category");
         if (orientation_ == BarOrientation::Horizontal || detail::has_shared_axes(options.axes)) {
             std::vector<std::size_t> indices;
@@ -639,6 +641,13 @@ inline Chart bar_chart(const std::vector<Bar>& bars, ChartOptions options = {}) 
     for (const auto& item : bars) {
         chart.bar(item);
     }
+    return chart.render(std::move(options));
+}
+
+template <typename Options> requires std::derived_from<Options, CartesianChartOptions>
+inline Chart bar_chart(const std::vector<Bar>& bars, Options options) {
+    BarChart chart;
+    for (const auto& item : bars) chart.bar(item);
     return chart.render(std::move(options));
 }
 

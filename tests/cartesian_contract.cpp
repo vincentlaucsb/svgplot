@@ -407,7 +407,7 @@ TEST_CASE("Horizontal secondary bindings use the top scale and share compatible 
     options.axes.secondary_value = {.label = "Percent", .format = TickFormat::Percent};
     auto chart = BarChart().orientation(BarOrientation::Horizontal)
         .series("Count", {{"Today", 2}})
-        .series("Percent", {{"Today", 90}}, {.value_axis = ValueAxis::Secondary});
+        .series("Percent", {{"Today", 90}}, CartesianSeriesStyle{.value_axis = ValueAxis::Secondary});
     const auto svg = chart.render(options).str();
     CHECK(svg.find("axis-top") != std::string::npos);
     CHECK(svg.find("Top axis: Percent") != std::string::npos);
@@ -448,7 +448,7 @@ TEST_CASE("Axis aliases count explicitly assigned defaults and merge compatible 
     CHECK_THROWS_WITH(chart.render(roles), "Conflicting axis options bottom.categories and key.categories");
 
     CHECK_THROWS_WITH(BarChart().series("Work", {{"Today", 1}},
-        {.y_axis = YAxis::Right, .value_axis = ValueAxis::Primary}).render(),
+        CartesianSeriesStyle{.y_axis = YAxis::Left, .value_axis = ValueAxis::Secondary}).render(),
         "Conflicting series options y_axis and value_axis");
 }
 
@@ -520,4 +520,55 @@ TEST_CASE("Explicit legacy category order rejects duplicate input rows without c
         CHECK_THROWS_WITH(bar->render(options), "Duplicate legacy bar row for key category: A");
     }
     CHECK_THROWS_WITH(stacked.render_indexed_segments(options), "Duplicate legacy bar row for key category: A");
+}
+
+TEST_CASE("Legacy option helpers also configure typed Cartesian charts") {
+    const auto configure = [](ChartOptions& options) {
+        options.axes.bottom = date_axis({.label = "Week starting"});
+        options.axes.left = {.label = "Count", .ticks = 5};
+    };
+    CartesianChartOptions options;
+    configure(options);
+    options.axes.key.type = BottomAxisType::Date;
+    options.axes.value.format = TickFormat::Percent;
+    const auto day = date(2026, 11, 23);
+    const auto line = LineChart().series("Data", {{day, 4}});
+    const auto bar = BarChart().series("Data", {{day, 4}});
+    for (const auto& svg : {line.render(options).str(), bar.render(options).str()}) {
+        CHECK(svg.find(">Nov 23</text>") != std::string::npos);
+        CHECK(svg.find(">Week starting</text>") != std::string::npos);
+        CHECK(svg.find(">Count</text>") != std::string::npos);
+    }
+    options.axes.left.ticks = 0;
+    CHECK_THROWS_WITH(line.render(options), "Conflicting axis options left.ticks and ChartOptions::axes.left.ticks");
+}
+
+TEST_CASE("C++ free chart functions preserve typed and derived axis declarations") {
+    struct AppChartOptions : CartesianChartOptions {};
+    AppChartOptions options;
+    options.axes.key.label = "Group";
+    options.axes.value.label = "Count";
+
+    const auto bar = bar_chart({{"A", 4}}, options).str();
+    const auto line = line_chart({{"Data", {{1, 4}, {2, 6}}}}, options).str();
+    for (const auto* svg : {&bar, &line}) {
+        CHECK(svg->find(">Group</text>") != std::string::npos);
+        CHECK(svg->find(">Count</text>") != std::string::npos);
+    }
+    CHECK(bar_chart({{"A", 4}}, {}).str() == bar_chart({{"A", 4}}).str());
+    CHECK(line_chart({{"Data", {{1, 4}, {2, 6}}}}, {}).str() == line_chart({{"Data", {{1, 4}, {2, 6}}}}).str());
+}
+
+TEST_CASE("Series role declarations detect explicit Left conflicts without changing the original style") {
+    SeriesStyle original{"teal", YAxis::Right};
+    const auto& [color, side] = original;
+    CHECK(color == "teal");
+    CHECK(side == YAxis::Right);
+
+    const CartesianSeriesStyle matching{.y_axis = YAxis::Right, .value_axis = ValueAxis::Secondary};
+    const auto svg = LineChart().series("Count", {{1, 2}, {2, 4}}, matching).render().str();
+    CHECK(svg.find("axis-right") != std::string::npos);
+    const CartesianSeriesStyle conflict{.y_axis = YAxis::Left, .value_axis = ValueAxis::Secondary};
+    CHECK_THROWS_WITH(LineChart().series("Count", {{1, 2}, {2, 4}}, conflict),
+                      "Conflicting series options y_axis and value_axis");
 }

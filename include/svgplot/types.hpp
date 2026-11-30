@@ -7,6 +7,7 @@
 #include <initializer_list>
 #include <type_traits>
 #include <optional>
+#include <stdexcept>
 #include <utility>
 #include <variant>
 #include <string>
@@ -124,7 +125,21 @@ private:
 struct SeriesStyle {
     std::string color;
     YAxis y_axis = YAxis::Left;
-    std::optional<ValueAxis> value_axis{};
+};
+
+struct CartesianSeriesStyle {
+    std::string color;
+    std::optional<YAxis> y_axis;
+    std::optional<ValueAxis> value_axis;
+
+    operator SeriesStyle() const {
+        if (!value_axis) return {color, y_axis.value_or(YAxis::Left)};
+        const auto side = *value_axis == ValueAxis::Secondary ? YAxis::Right : YAxis::Left;
+        if (y_axis && *y_axis != side) {
+            throw std::invalid_argument("Conflicting series options y_axis and value_axis");
+        }
+        return {color, side};
+    }
 };
 
 using ObservationKey = std::variant<double, std::string, Date>;
@@ -247,8 +262,8 @@ struct ChartOptions : BaseChartOptions {
     CartesianAxes axes{};
 };
 
-// Opt in to presence-aware physical and role names. Use this axes member
-// for Cartesian declarations; the base provides the ordinary chart settings.
+// Opt in to presence-aware physical and role names. Non-default axis
+// settings added by helpers taking ChartOptions& still participate in merging.
 struct CartesianChartOptions : ChartOptions {
     CartesianAxisDeclarations axes{};
 };
