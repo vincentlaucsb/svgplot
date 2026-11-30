@@ -323,10 +323,9 @@ std::vector<svgplot::CartesianSeries> read_cartesian_series(const emscripten::va
         if (explicit_role && !item["yAxis"].isUndefined() && (side == "right") != (role == "secondary")) {
             throw std::invalid_argument("Conflicting yAxis and valueAxis");
         }
-        SeriesStyle style{browser::color(item)};
-        if (!item["yAxis"].isUndefined()) style.y_axis = side == "right" ? YAxis::Right : YAxis::Left;
-        if (explicit_role) style.value_axis = role == "secondary" ? ValueAxis::Secondary : ValueAxis::Primary;
-        CartesianSeries current{browser::text(item, "label"), {}, std::move(style)};
+        const bool secondary = explicit_role ? role == "secondary" : side == "right";
+        CartesianSeries current{browser::text(item, "label"), {},
+            {browser::color(item), secondary ? YAxis::Right : YAxis::Left}};
         const auto source = item["data"];
         if (source.instanceof(val::global("Float64Array"))) {
             const auto xy = emscripten::convertJSArrayToNumberVector<double>(source);

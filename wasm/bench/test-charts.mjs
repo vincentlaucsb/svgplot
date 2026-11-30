@@ -131,6 +131,7 @@ try {
             first.dataset.selected = "true";
             const before = number(mark, "width");
             series[1].data.Second = 60;
+            series[1].yAxis = "right";
             check(await render(options) === chart && number(mark, "width") > before &&
                 chart.querySelector(".axis-bottom") === bottomAxis && chart.querySelector(".axis-top") === topAxis,
                 "Horizontal value-only redraw changed an unchanged axis or did not move its mark");
@@ -151,6 +152,7 @@ try {
                 [{ ...options, axes: { left: { tickMode: "integer" } } }, ["axes.left.tickMode"]],
                 [{ ...options, axes: { bottom: { type: "category" } } }, ["axes.bottom.type"]],
                 [{ ...options, axes: { right: { label: "Weight" } } }, ["axes.right.label"]],
+                [{ ...options, series: [{ ...series[0], yAxis: "left" }, series[1]] }, ["yAxis", "valueAxis"]],
                 [{ ...options, layout: "stacked" }, []],
             ]) {
                 let message;
