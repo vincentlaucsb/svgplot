@@ -210,6 +210,17 @@ bool equal_axis_fields(const emscripten::val& lhs, const emscripten::val& rhs) {
     return true;
 }
 
+void reject_axis_fields(const emscripten::val& axes, const char* axis,
+                        std::initializer_list<const char*> fields) {
+    const auto options = axes[axis];
+    if (options.isUndefined()) return;
+    for (const auto field : fields) {
+        if (!options[field].isUndefined()) {
+            throw std::invalid_argument(std::string("Unsupported option axes.") + axis + "." + field);
+        }
+    }
+}
+
 emscripten::val merge_axis(const emscripten::val& axes, const char* side, const char* role,
                            std::initializer_list<const char*> fields) {
     using emscripten::val;
@@ -268,17 +279,19 @@ svgplot::ChartOptions read_chart_axes(const emscripten::val& spec, bool bars, sv
     const auto axes = spec["axes"];
     if (axes.isUndefined()) return options;
     const bool horizontal = orientation == BarOrientation::Horizontal;
-    const auto unused_side = axes[horizontal ? "right" : "top"];
-    if (!unused_side.isUndefined() && emscripten::val::global("Object").call<emscripten::val>("keys", unused_side)
-                                        ["length"].as<unsigned>() != 0) {
-        throw std::invalid_argument(horizontal ? "Use axes.top for the secondary value axis of horizontal bars"
-                                               : "axes.top requires horizontal bars");
+    const auto key_side = horizontal ? "left" : "bottom";
+    const auto value_side = horizontal ? "bottom" : "left";
+    const auto secondary_side = horizontal ? "top" : "right";
+    reject_axis_fields(axes, horizontal ? "right" : "top",
+        {"type", "label", "color", "ticks", "tickMode", "categories", "domain", "format"});
+    for (const auto axis : {key_side, "key"}) reject_axis_fields(axes, axis, {"color", "tickMode"});
+    for (const auto axis : {value_side, secondary_side, "value", "secondaryValue"}) {
+        reject_axis_fields(axes, axis, {"type", "categories"});
     }
-    const auto key = merge_axis(axes, horizontal ? "left" : "bottom", "key",
-        {"type", "label", "ticks", "categories", "domain", "format"});
+    const auto key = merge_axis(axes, key_side, "key", {"type", "label", "ticks", "categories", "domain", "format"});
     const auto value_fields = {"label", "color", "ticks", "tickMode", "domain", "format"};
-    const auto value = merge_axis(axes, horizontal ? "bottom" : "left", "value", value_fields);
-    const auto secondary = merge_axis(axes, horizontal ? "top" : "right", "secondaryValue", value_fields);
+    const auto value = merge_axis(axes, value_side, "value", value_fields);
+    const auto secondary = merge_axis(axes, secondary_side, "secondaryValue", value_fields);
 
     const auto key_options = read_key_axis(key);
     const auto value_options = read_value_axis(value);

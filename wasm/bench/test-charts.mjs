@@ -104,7 +104,7 @@ try {
             host.removeChild(legacyChart);
 
             const axes = {
-                left: { categories: ["Second", "First"] },
+                left: { categories: ["Second", "First"], appMetadata: true },
                 key: { categories: ["Second", "First"], label: "Group" },
                 bottom: { domain: [-10, 10] },
                 value: { domain: [-10, 10], label: "Count" },
@@ -148,6 +148,9 @@ try {
                 [{ ...options, axes: { ...axes, value: { domain: [-9, 9] } } }, ["axes.bottom.domain", "axes.value.domain"]],
                 [{ ...options, axes: { left: { type: "auto" }, key: { type: "category" } } }, ["axes.left.type", "axes.key.type"]],
                 [{ ...options, axes: { top: { label: false }, secondaryValue: { label: "Weight" } } }, ["axes.top.label", "axes.secondaryValue.label"]],
+                [{ ...options, axes: { left: { tickMode: "integer" } } }, ["axes.left.tickMode"]],
+                [{ ...options, axes: { bottom: { type: "category" } } }, ["axes.bottom.type"]],
+                [{ ...options, axes: { right: { label: "Weight" } } }, ["axes.right.label"]],
                 [{ ...options, layout: "stacked" }, []],
             ]) {
                 let message;
