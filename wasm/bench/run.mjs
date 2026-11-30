@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { cpus, platform, arch } from "node:os";
@@ -8,7 +9,8 @@ import { pathToFileURL } from "node:url";
 import { chromium } from "@playwright/test";
 
 const out = new URL("../../out/wasm-line/", import.meta.url);
-const rounds = 7, redraws = 4;
+const verifyOnly = process.argv.includes("--verify-only");
+const rounds = verifyOnly ? 1 : 7, redraws = 4;
 const segmentUpdates = process.argv.includes("--segment-updates");
 const barUpdates = segmentUpdates || process.argv.includes("--bar-updates");
 const multiLineUpdates = process.argv.includes("--multiline-updates");
@@ -17,25 +19,31 @@ const baseline = process.argv.find(arg => arg.startsWith("--baseline="))?.slice(
 const labeled = retained || process.argv.includes("--labeled");
 const updates = process.argv.includes("--updates");
 const libraries = labeled || updates || process.argv.includes("--libraries");
-const engines = labeled ? ["svgplot", "echarts", "plotly"] : updates ? ["wasm", "mounted", "echarts", "plotly"]
+const engines = labeled ? ["svgplot", "echarts", "plotly", "d3"] : updates ? ["wasm", "mounted", "echarts", "plotly"]
     : libraries ? ["wasm", "echarts", "chartjs", "plotly"] : ["js", "wasm"];
 if (retained && baseline) engines.unshift("before");
 const bundles = {
     echarts: ["echarts", "dist/echarts.min.js"],
     chartjs: ["chart.js", "dist/chart.umd.min.js"],
     plotly: ["plotly.js-basic-dist-min", "plotly-basic.min.js"],
+    d3: ["d3", "dist/d3.min.js"],
 };
 const versions = {};
 const captures = [];
 const assets = new Map();
+function storeAsset(key, source, type = "text/javascript") {
+    assets.set(key, { body: gzipSync(source, { level: 9 }), type,
+        sha256: createHash("sha256").update(source).digest("hex") });
+}
 async function addAsset(name, source, prefix = "/") {
-    const body = gzipSync(await readFile(new URL(name, source)), { level: 9 });
-    assets.set(prefix + name, { body, type: name.endsWith(".wasm") ? "application/wasm" : "text/javascript" });
+    storeAsset(prefix + name, await readFile(new URL(name, source)),
+        name.endsWith(".wasm") ? "application/wasm" : "text/javascript");
 }
 for (const name of ["line.js", "line-engine.mjs", "line-engine.wasm"]) await addAsset(name, out);
 if (labeled) {
     await addAsset("charts.js", out);
     await addAsset("labeled.mjs", import.meta.url);
+    await addAsset("d3-chart.mjs", import.meta.url);
 }
 if (retained && baseline) {
     const dir = pathToFileURL(resolve(baseline) + sep);
@@ -47,8 +55,7 @@ if (libraries) {
         if (!engines.includes(engine)) continue;
         const dir = new URL(`../../node_modules/${pkg}/`, import.meta.url);
         versions[engine] = JSON.parse(await readFile(new URL("package.json", dir))).version;
-        const body = gzipSync(await readFile(new URL(file, dir)), { level: 9 });
-        assets.set(`/${engine}.js`, { body, type: "text/javascript" });
+        storeAsset(`/${engine}.js`, await readFile(new URL(file, dir)));
     }
 }
 if (updates) await addAsset("verify-update.mjs", import.meta.url);
@@ -94,7 +101,7 @@ try {
                         return trial(options);
                     }, { engine: engine === "before" ? "svgplot" : engine, kind, count, redraws, capture,
                         chartModule: engine === "before" ? "/before/charts.js" : "/charts.js",
-                        checkRetained: retained && engine === "svgplot" && capture,
+                        checkRetained: labeled && capture && (engine === "svgplot" || engine === "d3"),
                         module: labeled ? "/labeled.mjs" : libraries ? "/libraries.mjs" : "/trial.mjs" });
                     if (!libraries) {
                         assert.deepEqual(result.ticks, [["-2.0", "24", "50", "76", "102"], ["-1.2", "-0.6", "0", "0.6", "1.2"]]);
@@ -122,6 +129,7 @@ try {
     server.close();
 }
 const gzipBytes = Object.fromEntries([...assets].map(([key, asset]) => [key, asset.body.length]));
+const assetsSha256 = Object.fromEntries([...assets].map(([key, asset]) => [key, asset.sha256]));
 const summary = [];
 for (const { count, kind } of cases) {
     for (const engine of engines) {
@@ -137,8 +145,10 @@ for (const { count, kind } of cases) {
     }
 }
 const environment = { cpu: cpus()[0].model, platform: platform(), arch: arch(), node: process.version };
-const results = JSON.stringify({ environment, versions, gzipBytes, summary, runs }, null, 2);
-if (libraries) {
+const results = JSON.stringify({ environment, versions, gzipBytes, assetsSha256, summary, runs }, null, 2);
+if (verifyOnly) {
+    console.log(`Verified ${runs.length} workloads and renderer combinations without updating benchmark results.`);
+} else if (libraries) {
     if (retained && baseline) for (const { kind } of cases) {
         const exportFor = engine => captures.find(c => c.kind === kind && c.engine === engine).svg;
         assert.ok(exportFor("before") === exportFor("svgplot"), `Retained ${kind} SVG differs from the rebuild baseline`);
@@ -149,7 +159,7 @@ if (libraries) {
         : "../../generated/line-benchmark/latest/", import.meta.url);
     await mkdir(latest, { recursive: true });
     const names = { before: "svgplot WASM (rebuild)", svgplot: retained ? "svgplot WASM (in place)" : "svgplot WASM", wasm: "svgplot WASM (replace)", mounted: "svgplot WASM (in place)",
-        echarts: "Apache ECharts", chartjs: "Chart.js", plotly: "Plotly.js Basic" };
+        echarts: "Apache ECharts", chartjs: "Chart.js", plotly: "Plotly.js Basic", d3: "D3.js" };
     const sections = [];
     for (const { count, kind } of cases) {
         const figures = [];

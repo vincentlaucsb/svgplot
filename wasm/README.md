@@ -136,9 +136,9 @@ For a different backend location, build with `npm run build:wasm-line -- --svg-i
 
 ### Four-series line redraws
 
-Run `npm run bench:multiline-updates` to compare svgplot, ECharts SVG and Plotly.js Basic SVG. To include the previous rebuild implementation, save its four runtime files as described below and run `node wasm/bench/run.mjs --multiline-updates --baseline=out/wasm-line/before-multiline-updates`.
+Run `npm run bench:multiline-updates` to compare svgplot, ECharts SVG, Plotly.js Basic SVG, and D3.js. To include the previous rebuild implementation, save its four runtime files as described below and run `node wasm/bench/run.mjs --multiline-updates --baseline=out/wasm-line/before-multiline-updates`.
 
-Each 960 × 460 chart draws four named lines with 2,500 markers apiece, a title, two axis titles, and a legend. All four signals change phase on each redraw while their endpoints keep the shared domains fixed. The median times below come from seven fresh Chromium 148.0.7778.96 processes and 28 warm redraws per renderer on an Intel Core i5-12400. First render includes loading the library. Total time ends at the second animation-frame callback after the draw call finishes.
+Each 960 × 460 chart draws four named lines with 2,500 markers apiece, a title, two axis titles, and a legend. All four signals change phase on each redraw while their endpoints keep the shared domains fixed. This earlier rebuild comparison used seven fresh Chromium 148.0.7778.96 processes and 28 warm redraws per renderer on an Intel Core i5-12400. First render includes loading the library. Total time ends at the second animation-frame callback after the draw call finishes.
 
 | Renderer | First total (ms) | Warm draw call (ms) | Warm total (ms) |
 | --- | ---: | ---: | ---: |
@@ -151,11 +151,11 @@ Retaining the paths and markers saved 141.8 ms per warm redraw on this workload.
 
 ### Grouped and stacked bar redraws
 
-Run `npm run bench:segment-updates` to compare the current renderer with Apache ECharts SVG and Plotly.js Basic SVG. To include the previous svgplot build, run `node wasm/bench/run.mjs --segment-updates --baseline=out/wasm-line/before-segment-updates`. Save the previous build's `charts.js`, `line.js`, `line-engine.mjs` and `line-engine.wasm` together before rebuilding.
+Run `npm run bench:segment-updates` to compare the current renderer with Apache ECharts SVG, Plotly.js Basic SVG, and D3.js. To include the previous svgplot build, run `node wasm/bench/run.mjs --segment-updates --baseline=out/wasm-line/before-segment-updates`. Save the previous build's `charts.js`, `line.js`, `line-engine.mjs` and `line-engine.wasm` together before rebuilding.
 
 Each chart displays 2,500 categories with four named series, giving 10,000 positive bar segments. The 960 × 460 chart has a title, both axis titles, five category tick labels and a four-entry legend. The signal changes on every redraw. Its final category anchors the y-axis maximum so the measured updates can reuse the native layout. ECharts receives new series data via `setOption` and Plotly uses `react`. Seven rounds rotate chart and renderer order, with one fresh browser process and four warm redraws per case in each round. First-render time includes loading the renderer. Both totals include input conversion and end at the second animation-frame callback.
 
-Median milliseconds in Chromium 148.0.7778.96 on an Intel Core i5-12400. The draw-call column ends when the library call completes. The warm-total column includes the frame checkpoint.
+Medians from the earlier rebuild comparison, in milliseconds on Chromium 148.0.7778.96 and an Intel Core i5-12400. The draw-call column ends when the library call completes. The warm-total column includes the frame checkpoint.
 
 | Chart | Renderer | First total | Warm draw call | Warm total |
 | --- | --- | ---: | ---: | ---: |
@@ -172,9 +172,9 @@ The in-place path saved 133.9 ms per grouped redraw and 134.5 ms per stacked red
 
 ### In-place bar redraws
 
-Run `npm run bench:bar-updates` for the labeled 10,000-bar case. To include a saved rebuild baseline, run `node wasm/bench/run.mjs --bar-updates --baseline=out/wasm-line/before-bar-updates`. The baseline directory contains the previous build's `charts.js`, `line.js`, `line-engine.mjs` and `line-engine.wasm`. Each build runs in a fresh browser process, and their positions rotate alongside ECharts and Plotly. The harness checks node identity outside the timers and compares the final SVG export with the baseline. [Bar update gallery and raw timings](../generated/labeled-benchmark/bar-updates/latest/index.html)
+Run `npm run bench:bar-updates` for the labeled 10,000-bar case. To include a saved rebuild baseline, run `node wasm/bench/run.mjs --bar-updates --baseline=out/wasm-line/before-bar-updates`. The baseline directory contains the previous build's `charts.js`, `line.js`, `line-engine.mjs` and `line-engine.wasm`. Each build runs in a fresh browser process, and their positions rotate alongside ECharts, Plotly, and D3. The harness checks node identity outside the timers and compares the final SVG export with the baseline. [Bar update gallery and raw timings](../generated/labeled-benchmark/bar-updates/latest/index.html)
 
-Medians in milliseconds on Chromium 148.0.7778.96, Intel Core i5-12400, with seven first renders and 28 warm redraws per renderer.
+Medians from the earlier rebuild comparison, in milliseconds on Chromium 148.0.7778.96 and an Intel Core i5-12400, with seven first renders and 28 warm redraws per renderer.
 
 | Renderer | First render | Warm draw call | Warm redraw through frame checkpoint |
 | --- | ---: | ---: | ---: |
@@ -187,24 +187,11 @@ Retaining the bars saved 185.1 ms per warm redraw (74%) on this fixed-layout wor
 
 ### Across chart sizes
 
-Build the module, then run `npm run bench:labeled`. The workload uses the public `lineChart` and `barChart` calls and the SVG renderers in Apache ECharts and Plotly.js Basic. Each chart has a visible title and both axis titles in a 960 × 460 CSS pixel container. Lines draw every sample as a marker. Bars draw one column per sample and display five category labels. The bar signal is positive and the bounds stay fixed across redraws.
+Build the module, then run `npm run bench:labeled`. The workload uses the public `lineChart` and `barChart` calls, the SVG renderers in Apache ECharts and Plotly.js Basic, and a D3.js SVG adapter with retained data joins. Each chart has a visible title, both axis titles, and five labels on each axis in a 960 × 460 CSS pixel container. Lines draw every sample as a marker. Bars draw one column per sample. The bar signal is positive and the bounds stay fixed across redraws.
 
-The harness tests 100, 1,000 and 10,000 marks. Seven rounds rotate workload and renderer order. Each starts a fresh Chromium process per case, measures the initial render from module import through the second animation-frame callback, and then times four warm redraws. Data generation is outside the timing window. Conversion to each library's input, chart updates and a browser render opportunity are inside it. The figures below were recorded before the retained-bar prototype, when bar redraws rebuilt the native SVG contents. The native bar renderer emits a text element for every category, including the empty labels between the five visible ones.
+The harness tests 100, 1,000 and 10,000 marks. Seven rounds rotate workload and renderer order. Each starts a fresh Chromium process per case, measures the initial render from module import through the second animation-frame callback, and then times four warm redraws. Data generation is outside the timing window. Conversion to each library's input, chart updates and a browser render opportunity are inside it. The initial render includes loading both D3.js and its adapter.
 
-After timing, the runner checks the labels and mark counts and verifies that the dense bars have nonzero subpixel width. The latest run saves the final SVG and PNG for all 18 cases, along with the raw samples. [Local benchmark gallery](../generated/labeled-benchmark/latest/index.html)
-
-Median **first render / warm redraw**, in milliseconds, on Chromium 148.0.7778.96 and an Intel Core i5-12400. Each cell includes 7 first renders and 28 warm redraws.
-
-| Chart | Marks | svgplot WASM | ECharts 6.1.0 SVG | Plotly.js Basic 4.3.0 SVG |
-| --- | ---: | ---: | ---: | ---: |
-| Line | 100 | 35.7 / 33.4 | 88.4 / 33.0 | 148.5 / 33.5 |
-| Line | 1,000 | 66.4 / 33.4 | 120.9 / 33.1 | 182.4 / 33.6 |
-| Line | 10,000 | 275.6 / 133.1 | 244.3 / 116.7 | 360.3 / 199.3 |
-| Bar | 100 | 55.5 / 33.6 | 86.3 / 33.4 | 145.6 / 33.3 |
-| Bar | 1,000 | 66.2 / 33.9 | 110.1 / 33.5 | 177.2 / 33.5 |
-| Bar | 10,000 | 303.2 / 235.2 | 218.4 / 134.0 | 474.1 / 283.8 |
-
-At 10,000 marks, the median warm draw call itself took 33.2 ms for svgplot lines and 161.5 ms for bars. The remaining time to the frame checkpoint includes browser rendering and scheduling. The earlier unlabeled suite used a different viewport and entry point, so differences between suites cannot isolate the cost of adding labels.
+After timing, the runner checks labels, mark counts, sampled redraw geometry, and bar widths and spacing. It saves the final SVG and PNG for all 24 renderer and workload combinations along with the raw samples. Run `node wasm/bench/run.mjs --labeled --verify-only` for a one-round correctness check without replacing the recorded results. The performance page includes this size sweep and the four-series and dense-bar runs. [Local benchmark gallery](../generated/labeled-benchmark/latest/index.html) · [Public performance comparison](../docs/performance.md)
 
 ## Plotting libraries and saved graphs
 

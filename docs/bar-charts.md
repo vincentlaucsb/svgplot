@@ -35,3 +35,36 @@ Use `grouped_bar` or `stacked_bar` with the station segments, and `bar` with the
 <<< @/examples/monthly-samples.cpp
 
 Explore the individual collection dates in [Calendar heatmaps](./calendar-heatmaps).
+
+## Plot two measures on separate scales
+
+Series-based charts share the same options in svgplot 2.0. Use a left axis for
+repetitions and a right axis for weight. Grouped bars follow the declaration
+order of the series and start at zero on each scale. Set `layout: "stacked"`
+to stack series that use the same value axis.
+
+The following examples draw the same weekly data as bars and as lines.
+Use `dateAxis` in TypeScript or `date_axis` in C++ for calendar days. Bars
+use equal slots for the reported weeks, while lines show elapsed time.
+Each bar slot has a `.bar-category-region` with `data-category-index`
+and `data-category-key`, including dates with explicitly zero totals.
+
+<<< @/examples/cartesian-series.ts
+
+<<< @/examples/cartesian-series.cpp
+
+
+### Plot signed values and fixed percentage ranges
+
+All bar layouts accept negative values. A stack accumulates gains and losses
+separately from zero. Automatically scaled dual-axis bars share a zero
+baseline while retaining separate units. Authored domains must include zero.
+If you set exact left and right ranges that put zero at different positions,
+each series follows its own scale.
+
+With named series, set `axes.left.domain` or `axes.right.domain` to give an
+exact value range. Values and stack segments that cross a boundary are clipped
+there. A segment wholly outside the range is omitted, and labels and tooltips
+retain the recorded value. An owned numeric or date bottom domain keeps only
+the categories in range, spaced as discrete slots. An explicit category list
+can reserve missing slots.

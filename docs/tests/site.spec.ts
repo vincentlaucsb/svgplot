@@ -58,33 +58,55 @@ test("the live example fits a phone and works after a direct visit", async ({ pa
 });
 
 test("performance graphs separate first render and warm redraw for every comparison", async ({ page }) => {
+    const recorded = JSON.parse(await readFile(new URL("../benchmarks/recorded.json", import.meta.url), "utf8"));
+    const engines = ["svgplot", "echarts", "plotly", "d3"];
     await page.goto("performance.html");
     const first = page.getByRole("table", { name: "First render in milliseconds" });
     const warm = page.getByRole("table", { name: "Warm redraw in milliseconds" });
     const figures = page.locator("figure.benchmark-chart");
     await expect(figures).toHaveCount(2);
-    for (const figure of await figures.all()) {
-        await expect(figure.locator("rect.bar-grouped")).toHaveCount(15);
-        await expect(figure.locator(".legend-label")).toHaveText(["svgplot", "ECharts", "Plotly"]);
-    }
-    await expect(first.getByRole("row", { name: /Four lines/ }).getByRole("cell")).toHaveText(["301.30", "277.00", "381.00"]);
-    await expect(warm.getByRole("row", { name: /Four lines/ }).getByRole("cell")).toHaveText(["133.70", "125.65", "192.30"]);
-    await expect(warm.getByRole("row", { name: /Simple bars/ }).getByRole("cell").first()).toHaveText("66.50");
-
-    await page.setViewportSize({ width: 375, height: 812 });
-    for (const view of ["Line by size", "Bar by size"]) {
+    for (const [view, rows] of [
+        ["10,000 marks", [
+            ["One line", "labeled", "line", 10000],
+            ["Four lines", "multiline-updates", "multi-line", 10000],
+            ["Simple bars", "bar-updates", "bar", 10000],
+            ["Grouped bars", "segment-updates", "grouped", 10000],
+            ["Stacked bars", "segment-updates", "stacked", 10000],
+        ]],
+        ...(["Line by size", "Bar by size"] as const).map(view => [
+            view, [100, 1000, 10000].map(count => [
+                count.toLocaleString("en-US"), "labeled", view === "Line by size" ? "line" : "bar", count,
+            ]),
+        ] as const),
+    ] as const) {
+        if (view !== "10,000 marks") await page.setViewportSize({ width: 375, height: 812 });
         await page.getByLabel("Compare", { exact: true }).selectOption(view);
         for (const figure of await figures.all()) {
-            await expect(figure.locator("rect.bar-grouped")).toHaveCount(9);
-            await expect(figure.locator(".bar-label")).toHaveText(["100", "1,000", "10,000"]);
+            await expect(figure.locator("rect.bar-grouped")).toHaveCount(rows.length * engines.length);
+            await expect(figure.locator(".bar-label")).toHaveText(rows.map(([label]) => String(label)));
+            await expect(figure.locator(".legend-label")).toHaveText(["svgplot", "ECharts", "Plotly", "D3"]);
+        }
+        for (const [label, suite, kind, count] of rows) {
+            const { series } = recorded.workloads.find(workload =>
+                workload.suite === suite && workload.kind === kind && workload.count === count);
+            for (const [table, isFirst] of [[first, true], [warm, false]] as const) {
+                const medians = engines.map(engine => {
+                    const rounds = series[engine] as number[][];
+                    expect(rounds).toHaveLength(7);
+                    expect(rounds.every(round => round.length === 5 && round.every(sample => sample > 0))).toBe(true);
+                    const samples = rounds.flatMap(round => isFirst ? round.slice(0, 1) : round.slice(1)).sort((a, b) => a - b);
+                    return ((samples[Math.floor(samples.length / 2)] + samples[Math.ceil(samples.length / 2) - 1]) / 2).toFixed(2);
+                });
+                const row = table.getByRole("row").filter({ has: page.getByRole("rowheader", { name: String(label), exact: true }) });
+                await expect(row.getByRole("cell")).toHaveText(medians);
+            }
         }
     }
-    await expect(warm.getByRole("row", { name: /10,000/ }).getByRole("cell").first()).toHaveText("235.15");
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const url = await page.getByRole("link", { name: /Download the recorded timing samples/ }).getAttribute("href");
     const download = await page.request.get(url!);
     expect(download.ok()).toBe(true);
-    expect(await download.json()).toEqual(JSON.parse(await readFile(new URL("../benchmarks/recorded.json", import.meta.url), "utf8")));
+    expect(await download.json()).toEqual(recorded);
 });
 
 for (const width of [1280, 375]) {

@@ -8,6 +8,7 @@
 #include "svg_backend.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <string>
 #include <string_view>
 
@@ -108,10 +109,15 @@ inline void add_axes(SVG::SVG& root, const ChartOptions& options,
         }
     }
 
-    const auto y_ticks = y_tick_mode == TickMode::Integer
-        ? y_scale.integer_ticks(options.y_ticks)
-        : nice_y_ticks ? y_scale.nice_ticks(options.y_ticks)
-                       : y_scale.ticks(options.y_ticks);
+    const auto bounds = y_scale.domain();
+    const bool wide_bars = nice_y_ticks && std::max(std::abs(bounds.min), std::abs(bounds.max)) >= 1e15;
+    const auto y_ticks = wide_bars ? y_scale.ticks(options.y_ticks)
+        : y_tick_mode == TickMode::Integer ? y_scale.integer_ticks(options.y_ticks)
+        : nice_y_ticks ? y_scale.nice_ticks(options.y_ticks) : y_scale.ticks(options.y_ticks);
+    const auto step = y_ticks.size() > 1 ? y_ticks[1] - y_ticks[0] : 0.0;
+    // A unit step can still start at a fractional value, e.g. 122.5, 123.5.
+    const auto precision = !nice_y_ticks && y_tick_mode != TickMode::Integer && step > 0.0 && step <= 1.0
+        ? static_cast<int>(std::ceil(-std::log10(step))) + 1 : 0;
     for (const auto tick : y_ticks) {
         const auto y = y_scale.map(tick);
         const auto vars = core_css_vars(root);
@@ -127,9 +133,9 @@ inline void add_axes(SVG::SVG& root, const ChartOptions& options,
             {"stroke", vars.var(CoreCssVar::Axis)},
             {"stroke-width", "1"},
         });
-        const auto text = nice_y_ticks && y_tick_mode != TickMode::Integer && y_ticks.size() > 1
+        const auto text = !wide_bars && nice_y_ticks && y_tick_mode != TickMode::Integer && y_ticks.size() > 1
             ? stepped_tick_number(tick, y_ticks[1] - y_ticks[0])
-            : tick_number(tick, y_tick_mode);
+            : tick_number(tick, y_tick_mode, precision);
         auto* label = root.add_child<SVG::Text>(left - 10.0, y + 4.0, text);
         style_text(label, 11.0, "end");
         label->set_attr("class", "y-tick");

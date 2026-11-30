@@ -1,5 +1,41 @@
 export type LineData = ReadonlyArray<readonly [x: number, y: number] | { readonly x: number; readonly y: number }> | Float64Array;
 export type Label = string | false;
+export type TickFormat = "auto" | "number" | "percent" | "date" | "iso-date";
+export type TickMode = "auto" | "continuous" | "integer";
+export type YAxis = "left" | "right";
+export type ObservationKey = number | string;
+export type Observation = readonly [key: ObservationKey, value: number] |
+    { readonly x: ObservationKey; readonly y: number };
+export type Observations = readonly Observation[] | Readonly<Record<string, number>> | Float64Array;
+export interface SeriesStyle {
+    color?: string;
+    yAxis?: YAxis;
+}
+export interface CartesianSeries extends SeriesStyle {
+    label: string;
+    data: Observations;
+}
+export interface BottomAxisOptions {
+    type?: "auto" | "numeric" | "category" | "date";
+    label?: Label;
+    ticks?: number;
+    categories?: readonly string[];
+    domain?: readonly [min: number, max: number] | readonly [min: string, max: string];
+    format?: TickFormat;
+}
+export interface ValueAxisOptions {
+    label?: Label;
+    color?: string;
+    ticks?: number;
+    tickMode?: TickMode;
+    domain?: readonly [min: number, max: number];
+    format?: Exclude<TickFormat, "date" | "iso-date">;
+}
+export interface CartesianAxes {
+    bottom?: BottomAxisOptions;
+    left?: ValueAxisOptions;
+    right?: ValueAxisOptions;
+}
 export interface LegendOptions {
     visible?: boolean;
     position?: "top" | "right" | "bottom" | "left";
@@ -16,9 +52,10 @@ export interface AxisOptions extends BaseOptions {
     height?: number;
     xTicks?: number;
     yTicks?: number;
-    yTickMode?: "auto" | "continuous" | "integer";
+    yTickMode?: TickMode;
 }
 export interface LineAxisOptions extends AxisOptions {
+    axes?: CartesianAxes;
     xDomain?: readonly [min: number, max: number];
     xTickLabels?: ReadonlyArray<{ readonly value: number; readonly label: string }>;
 }
@@ -33,10 +70,7 @@ export interface LineChartOptions extends LineAxisOptions {
     data: LineData;
     bands?: readonly LineBand[];
 }
-export interface LineSeries {
-    label: string;
-    data: LineData;
-    color?: string;
+export interface LineSeries extends CartesianSeries {
     bands?: readonly LineBand[];
 }
 export interface MultiLineOptions extends LineAxisOptions {
@@ -47,10 +81,16 @@ export interface Bar {
     value: number;
     color?: string;
 }
-export type BarChartOptions = Omit<AxisOptions, "xTicks"> & (
+export type LegacyBarChartOptions = Omit<AxisOptions, "xTicks"> & (
     { mode?: "simple"; data: readonly Bar[] } |
     { mode: "grouped" | "stacked"; data: ReadonlyArray<{ label: string; segments: readonly Bar[] }> }
 );
+export interface SeriesBarOptions extends AxisOptions {
+    series: readonly CartesianSeries[];
+    layout?: "grouped" | "stacked";
+    axes?: CartesianAxes;
+}
+export type BarChartOptions = LegacyBarChartOptions | SeriesBarOptions;
 export interface HeatmapOptions extends BaseOptions {
     data: ReadonlyArray<{ date: string; value?: number; label?: string; categories?: readonly string[] }>;
     categories?: ReadonlyArray<{ id: string; label?: string; color?: string }>;

@@ -25,7 +25,9 @@ public:
     }
 
     [[nodiscard]] double map(double value) const {
-        const auto t = (value - domain_.min) / (domain_.max - domain_.min);
+        const auto span = domain_.max - domain_.min;
+        const auto t = std::isfinite(span) ? (value - domain_.min) / span
+            : (value * 0.5 - domain_.min * 0.5) / (domain_.max * 0.5 - domain_.min * 0.5);
         return range_.min + t * (range_.max - range_.min);
     }
 
@@ -36,9 +38,11 @@ public:
 
         std::vector<double> result;
         result.reserve(static_cast<std::size_t>(count));
-        const auto step = (domain_.max - domain_.min) / static_cast<double>(count - 1);
+        const auto span = domain_.max - domain_.min;
+        const auto intervals = static_cast<double>(count - 1);
         for (int i = 0; i < count; ++i) {
-            result.push_back(domain_.min + step * static_cast<double>(i));
+            result.push_back(std::isfinite(span) ? domain_.min + (span / intervals) * static_cast<double>(i)
+                : std::lerp(domain_.min, domain_.max, static_cast<double>(i) / intervals));
         }
         return result;
     }

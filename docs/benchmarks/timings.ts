@@ -4,6 +4,7 @@ export const renderers = [
     { id: "svgplot", label: "svgplot", color: "#188777" },
     { id: "echarts", label: "ECharts", color: "#596ab1" },
     { id: "plotly", label: "Plotly", color: "#bd632d" },
+    { id: "d3", label: "D3", color: "#953e84" },
 ] as const;
 
 const names: Record<string, string> = {

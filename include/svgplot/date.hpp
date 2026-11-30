@@ -1,6 +1,7 @@
 #pragma once
 
 #include "types.hpp"
+#include "core/format.hpp"
 
 #include <chrono>
 #include <iomanip>
@@ -44,10 +45,16 @@ inline Date parse_date(std::string_view text) {
 inline std::string format_date(Date value) {
     const auto ymd = std::chrono::year_month_day{value};
     std::ostringstream ss;
-    ss << static_cast<int>(ymd.year()) << '-'
+    ss << std::setw(4) << std::setfill('0') << static_cast<int>(ymd.year()) << '-'
        << std::setw(2) << std::setfill('0') << static_cast<unsigned>(ymd.month()) << '-'
        << std::setw(2) << std::setfill('0') << static_cast<unsigned>(ymd.day());
     return ss.str();
+}
+
+inline std::string format_date_label(Date value) {
+    const auto ymd = std::chrono::year_month_day{value};
+    return detail::month_name(static_cast<unsigned>(ymd.month())) + " " +
+           std::to_string(static_cast<unsigned>(ymd.day()));
 }
 
 } // namespace svgplot

@@ -6,10 +6,12 @@
 #include <cstddef>
 #include <filesystem>
 #include <fstream>
+#include <initializer_list>
 #include <iterator>
 #include <limits>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace {
@@ -679,6 +681,22 @@ TEST_CASE("Line chart auto y ticks stay continuous for fractional values") {
 
     const auto svg = chart.str();
     CHECK(svg.find(">2.5</text>") != std::string::npos);
+}
+
+TEST_CASE("Line chart distinguishes fractional y ticks for a single measurement") {
+    svgplot::ChartOptions options;
+    const auto check_labels = [&](int count, std::initializer_list<std::string_view> labels) {
+        options.y_ticks = count;
+        const auto svg = svgplot::line_chart({
+            {"Bodyweight", {{1.0, 123.5}}, "#123456"},
+        }, options).str();
+        for (const auto label : labels) {
+            const auto tick = ">" + std::string(label) + "</text>";
+            CHECK(count_occurrences(svg, tick) == 1);
+        }
+    };
+    check_labels(5, {"122.5", "123", "123.5", "124", "124.5"});
+    check_labels(3, {"122.5", "123.5", "124.5"});
 }
 
 TEST_CASE("Line chart auto y ticks use integers for integral values") {

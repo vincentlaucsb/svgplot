@@ -52,6 +52,14 @@ const charts = [
     viewBox: "-8.0 -57.6 743.9 438.0",
   },
   {
+    name: "dual-axis-weekly-bars",
+    file: "tests/fixtures/dual_axis_weekly_bars.svg",
+    width: 369,
+    height: 389,
+    responsive: true,
+    viewBox: "-8.0 -57.6 369.1 388.8",
+  },
+  {
     name: "stacked-bar",
     file: "tests/fixtures/stacked_bar.svg",
     width: 832,

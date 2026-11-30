@@ -40,6 +40,13 @@ jobs:
       - name: Run C++ unit tests
         run: ctest --test-dir out/build/x64-Release -C Release --output-on-failure
 
+      - name: Compile the shared series example
+        run: |
+          cmake -S docs/examples -B out/cartesian-example -A x64
+          cmake --build out/cartesian-example --config Release --target cartesian-series
+          out/cartesian-example/Release/cartesian-series.exe out/cartesian-example
+          cmake -E compare_files --ignore-eol out/cartesian-example/weekly-bars.svg tests/fixtures/dual_axis_weekly_bars.svg
+
       - name: Check out single_header
         uses: actions/checkout@v4
         with:

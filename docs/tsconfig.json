@@ -6,5 +6,6 @@
     "lib": ["ES2022", "DOM"],
     "strict": true
   },
-  "include": ["examples/*.ts", "benchmarks/*.ts"]
+  "include": ["examples/*.ts", "benchmarks/*.ts"],
+  "exclude": ["examples/cartesian-series.ts"]
 }

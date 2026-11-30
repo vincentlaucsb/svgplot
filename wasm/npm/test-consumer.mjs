@@ -17,9 +17,10 @@ function npm(...args) {
 
 let server, browser;
 try {
-    for (const file of ["package.json", "package-lock.json", "tsconfig.json", "index.html", "main.ts", "offline.ts"]) {
+    for (const file of ["package.json", "package-lock.json", "tsconfig.json", "index.html", "main.ts", "offline.ts", "cartesian-contract.ts"]) {
         await cp(new URL("./consumer/" + file, import.meta.url), join(app, file));
     }
+    await cp(new URL("../../docs/examples/cartesian-series.ts", import.meta.url), join(app, "cartesian-series.ts"));
     npm("ci", "--no-audit", "--no-fund");
     npm("install", "--no-save", "--no-audit", "--no-fund", tarball);
     npm("run", "build");
@@ -76,6 +77,9 @@ try {
         assert.equal(await svg.locator("text").filter({ hasText: new RegExp("^" + title + "$") }).count(), 1);
     }
     assert.equal(await page.locator("#bars rect.bar").count(), 2);
+    await page.locator("#weekly-bars .bar-right").first().waitFor({ state: "attached" });
+    assert.equal(await page.locator("#weekly-bars .bar-category-region").count(), 4);
+    assert.equal(await page.locator("#weekly-lines .axis-right").count(), 1);
     assert.equal(wasmResponses.length, 1, "Expected one shared WASM request");
     const [wasm] = wasmResponses;
     assert.equal(new URL(wasm.url()).origin, origin);
@@ -108,7 +112,7 @@ try {
     }, before), true, "Redraw must reuse both paths and all markers while moving both middle points");
     assert.deepEqual(errors, []);
 
-    const offlineContext = await browser.newContext({ offline: true });
+    const offlineContext = await browser.newContext({ offline: true, timezoneId: "America/Phoenix" });
     const offlinePage = await offlineContext.newPage();
     const requests = [];
     offlinePage.on("request", request => requests.push(request.url()));
@@ -119,10 +123,12 @@ try {
         globalThis.drawOffline = module.exports.drawOffline;
     })();` });
     assert.deepEqual(await offlinePage.evaluate(async () => {
-        const { line, bars } = await globalThis.drawOffline();
+        const { line, bars, singleton } = await globalThis.drawOffline();
+        const singleChart = new DOMParser().parseFromString(singleton, "image/svg+xml");
         return [line.querySelectorAll(".line-marker").length, line.querySelectorAll(".line-band path").length,
-            bars.querySelectorAll(".bar").length];
-    }), [2, 2, 1]);
+            bars.querySelectorAll(".bar").length, bars.querySelectorAll(".axis-right").length,
+            [...singleChart.querySelectorAll(".y-tick")].map(label => label.textContent)];
+    }), [2, 2, 2, 1, ["122.5", "123", "123.5", "124", "124.5"]]);
     assert.deepEqual(requests, [], "Embedded line and bar draws made a network request");
     await offlineContext.close();
     console.log("CommonJS embedded line and bar renders passed with networking disabled.");

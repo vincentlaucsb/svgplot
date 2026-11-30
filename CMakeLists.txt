@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.25)
 
-project(svgplot VERSION 1.1.0 LANGUAGES CXX)
+project(svgplot VERSION 2.0.0 LANGUAGES CXX)
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(FetchModules)
@@ -63,6 +63,7 @@ include(CTest)
 if(BUILD_TESTING)
     add_executable(svgplot_tests
         tests/chart_tests.cpp
+        tests/cartesian_contract.cpp
     )
     target_link_libraries(svgplot_tests PRIVATE svgplot Catch2::Catch2WithMain)
     if(SVGPLOT_ENABLE_COVERAGE)
