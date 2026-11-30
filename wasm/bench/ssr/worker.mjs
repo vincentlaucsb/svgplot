@@ -1,12 +1,15 @@
-const renderer = await import(`./${process.argv[2]}.mjs`);
+import { createInterface } from "node:readline";
+import { once } from "node:events";
 
-process.on("message", async points => {
-    try {
-        process.send(await renderer.renderLine(points));
-    } catch (error) {
-        console.error(error);
-        process.exitCode = 1;
-        process.disconnect();
+const renderer = await import(`./${process.argv[2]}.mjs`);
+try {
+    for await (const line of createInterface({ input: process.stdin, crlfDelay: Infinity })) {
+        const bytes = Buffer.from(await renderer.renderLine(JSON.parse(line)), "utf8");
+        const header = Buffer.alloc(4);
+        header.writeUInt32LE(bytes.length);
+        process.stdout.write(header);
+        if (!process.stdout.write(bytes)) await once(process.stdout, "drain");
     }
-});
-process.on("disconnect", async () => { await renderer.close?.(); });
+} finally {
+    await renderer.close?.();
+}
