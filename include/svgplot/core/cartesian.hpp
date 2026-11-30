@@ -20,14 +20,107 @@
 
 namespace svgplot::detail {
 
+template <typename T>
+inline bool axis_field_configured(const AxisSetting<T>& field) {
+    return field.specified() || field.get() != T{};
+}
+
+inline bool configured(const ValueAxisOptions& axis) {
+    return axis_field_configured(axis.label) || axis_field_configured(axis.color) ||
+        axis_field_configured(axis.ticks) || axis_field_configured(axis.tick_mode) ||
+        axis_field_configured(axis.domain) || axis_field_configured(axis.format) ||
+        axis_field_configured(axis.type) || axis_field_configured(axis.categories) ||
+        axis_field_configured(axis.key_domain);
+}
+
+inline bool configured(const BottomAxisOptions& axis) {
+    return axis_field_configured(axis.type) || axis_field_configured(axis.label) ||
+        axis_field_configured(axis.categories) || axis_field_configured(axis.ticks) ||
+        axis_field_configured(axis.domain) || axis_field_configured(axis.format) ||
+        axis_field_configured(axis.color) || axis_field_configured(axis.tick_mode);
+}
+
 inline bool has_shared_axes(const CartesianAxes& axes) {
-    const auto configured = [](const ValueAxisOptions& axis) {
-        return !axis.label.empty() || !axis.color.empty() || axis.ticks != 0 || axis.tick_mode != TickMode::Auto ||
-               axis.domain.has_value() || axis.format != TickFormat::Auto;
-    };
-    return axes.bottom.type != BottomAxisType::Auto || !axes.bottom.label.empty() ||
-           !axes.bottom.categories.empty() || axes.bottom.ticks != 0 ||
-           axes.bottom.domain.has_value() || axes.bottom.format != TickFormat::Auto || configured(axes.left) || configured(axes.right);
+    return configured(axes.bottom) || configured(axes.left) || configured(axes.right) ||
+           configured(axes.top) || configured(axes.key) || configured(axes.value) ||
+           configured(axes.secondary_value);
+}
+
+template <typename T>
+inline void merge_axis_field(AxisSetting<T>& side, const AxisSetting<T>& role,
+                             std::string_view side_name, std::string_view role_name, std::string_view field) {
+    if (!axis_field_configured(role)) return;
+    if (axis_field_configured(side) && side.get() != role.get()) {
+        throw std::invalid_argument("Conflicting axis options " + std::string(side_name) + "." +
+            std::string(field) + " and " + std::string(role_name) + "." + std::string(field));
+    }
+    side = role;
+}
+
+inline BottomAxisOptions merge_key_axis(BottomAxisOptions side, const BottomAxisOptions& role,
+                                       std::string_view side_name) {
+    merge_axis_field(side.type, role.type, side_name, "key", "type");
+    merge_axis_field(side.label, role.label, side_name, "key", "label");
+    merge_axis_field(side.categories, role.categories, side_name, "key", "categories");
+    merge_axis_field(side.ticks, role.ticks, side_name, "key", "ticks");
+    merge_axis_field(side.domain, role.domain, side_name, "key", "domain");
+    merge_axis_field(side.format, role.format, side_name, "key", "format");
+    if (!side.color.empty() || side.tick_mode != TickMode::Auto ||
+        !role.color.empty() || role.tick_mode != TickMode::Auto) {
+        throw std::invalid_argument("Key axes do not support color or tick_mode");
+    }
+    return side;
+}
+
+inline ValueAxisOptions merge_value_axis(ValueAxisOptions side, const ValueAxisOptions& role,
+                                         std::string_view side_name, std::string_view role_name) {
+    merge_axis_field(side.label, role.label, side_name, role_name, "label");
+    merge_axis_field(side.color, role.color, side_name, role_name, "color");
+    merge_axis_field(side.ticks, role.ticks, side_name, role_name, "ticks");
+    merge_axis_field(side.tick_mode, role.tick_mode, side_name, role_name, "tick_mode");
+    merge_axis_field(side.domain, role.domain, side_name, role_name, "domain");
+    merge_axis_field(side.format, role.format, side_name, role_name, "format");
+    if (side.type != BottomAxisType::Auto || !side.categories.empty() || side.key_domain ||
+        role.type != BottomAxisType::Auto || !role.categories.empty() || role.key_domain) {
+        throw std::invalid_argument("Value axes do not support key axis properties");
+    }
+    return side;
+}
+
+// The shared planner consumes key, primary and secondary settings in its
+// original bottom/left/right slots, independent of the physical layout.
+inline CartesianAxes resolve_cartesian_axes(CartesianAxes axes, bool horizontal) {
+    if (!horizontal) {
+        if (configured(axes.top)) throw std::invalid_argument("The top axis requires horizontal bars");
+        axes.bottom = merge_key_axis(std::move(axes.bottom), axes.key, "bottom");
+        axes.left = merge_value_axis(std::move(axes.left), axes.value, "left", "value");
+        axes.right = merge_value_axis(std::move(axes.right), axes.secondary_value, "right", "secondary_value");
+        return axes;
+    }
+    if (configured(axes.right)) throw std::invalid_argument("Use top for the secondary axis of horizontal bars");
+    BottomAxisOptions key{axes.left.type, std::move(axes.left.label), std::move(axes.left.categories),
+        axes.left.ticks, axes.left.key_domain, axes.left.format, std::move(axes.left.color), axes.left.tick_mode};
+    if (axis_field_configured(axes.left.domain)) {
+        AxisSetting<std::optional<std::variant<Bounds, DateBounds>>> domain = std::nullopt;
+        if (axes.left.domain) domain = *axes.left.domain;
+        if (axis_field_configured(key.domain) && key.domain.get() != domain.get()) {
+            throw std::invalid_argument("Conflicting axis options left.domain and left.key_domain");
+        }
+        key.domain = domain;
+    }
+    ValueAxisOptions value{std::move(axes.bottom.label), std::move(axes.bottom.color), axes.bottom.ticks,
+        axes.bottom.tick_mode, {}, axes.bottom.format, axes.bottom.type, std::move(axes.bottom.categories)};
+    if (axes.bottom.domain) {
+        const auto* bounds = std::get_if<Bounds>(&*axes.bottom.domain);
+        if (!bounds) throw std::invalid_argument("The bottom value axis requires numeric bounds");
+        value.domain = *bounds;
+    } else if (axes.bottom.domain.specified()) {
+        value.domain = std::nullopt;
+    }
+    axes.bottom = merge_key_axis(std::move(key), axes.key, "left");
+    axes.left = merge_value_axis(std::move(value), axes.value, "bottom", "value");
+    axes.right = merge_value_axis(std::move(axes.top), axes.secondary_value, "top", "secondary_value");
+    return axes;
 }
 
 inline std::size_t axis_index(YAxis axis) {
@@ -153,7 +246,7 @@ inline std::array<AxisPlan, 2> plan_value_axes(const ResolvedObservations& data,
         axes[1].data.min < 0 && axes[1].data.max > 0));
     // The left count controls shared grid positions when both scales are active.
     auto common_count = std::max(mixed_auto || (signed_dual && positive) ? 3 : 2,
-        config[0].ticks > 0 ? config[0].ticks : config[1].ticks > 0 ? config[1].ticks : options.y_ticks);
+        config[0].ticks > 0 ? config[0].ticks.get() : config[1].ticks > 0 ? config[1].ticks.get() : options.y_ticks);
     const auto negative_fraction = [](Bounds bounds) {
         if (bounds.min >= 0) return 0.0;
         const auto negative = -bounds.min;
@@ -189,7 +282,7 @@ inline std::array<AxisPlan, 2> plan_value_axes(const ResolvedObservations& data,
         auto& axis = axes[i];
         if (!axis.active) continue;
         const auto& cfg = config[i];
-        axis.label = !cfg.label.empty() ? cfg.label : i == 0 ? options.y_label : "";
+        axis.label = axis_field_configured(cfg.label) ? cfg.label.get() : i == 0 ? options.y_label : "";
         if (!cfg.color.empty()) axis.color = cfg.color;
         if (axis.color.empty()) axis.color = default_series_color(i);
         if (!std::isfinite(axis.data.min)) axis.data = {0, 1};
@@ -199,10 +292,10 @@ inline std::array<AxisPlan, 2> plan_value_axes(const ResolvedObservations& data,
         auto bounds = bars ? Bounds{std::min(0.0, axis.data.min), std::max(0.0, axis.data.max)}
                            : cartesian_padding(axis.data);
         if (bars && bounds.min == 0 && bounds.max == 0) bounds.max = 1;
-        const auto mode = i == 0 && cfg.tick_mode == TickMode::Auto ? options.y_tick_mode : cfg.tick_mode;
+        const auto mode = i == 0 && !cfg.tick_mode.specified() ? options.y_tick_mode : cfg.tick_mode.get();
         const auto integer = resolve_tick_mode(mode, axis.integral) == TickMode::Integer;
         const bool signed_side = bars && bounds.min < 0.0 && bounds.max > 0.0 && !cfg.domain;
-        const auto count = dual ? common_count : std::max(signed_side ? 3 : 2, cfg.ticks > 0 ? cfg.ticks : options.y_ticks);
+        const auto count = dual ? common_count : std::max(signed_side ? 3 : 2, cfg.ticks > 0 ? cfg.ticks.get() : options.y_ticks);
         if (cfg.domain) {
             axis.domain = checked_domain(*cfg.domain);
             if (bars && (axis.domain.min > 0 || axis.domain.max < 0)) {
@@ -240,6 +333,33 @@ inline std::array<AxisPlan, 2> plan_value_axes(const ResolvedObservations& data,
         }
     }
     return axes;
+}
+
+inline void draw_horizontal_value_axis(SVG::SVG& plot, const ChartLayout& layout, const AxisPlan& axis,
+                                       const LinearScale& scale, const std::string& color_class, bool top, bool grid) {
+    const auto y = top ? layout.plot_top : layout.plot_bottom;
+    const auto direction = top ? -1.0 : 1.0;
+    auto* group = plot.add_child<SVG::Group>();
+    group->class_list().add("value-axis").add(top ? "axis-top" : "axis-bottom").add(color_class);
+    group->add_child<SVG::Line>(layout.plot_left, layout.plot_right, y, y)->set_attr("class", "value-axis-mark");
+    for (const auto& tick : axis.ticks) {
+        const auto x = scale.map(tick.value);
+        if (grid) {
+            group->add_child<SVG::Line>(x, x, layout.plot_top, layout.plot_bottom)->set_attrs({
+                {"class", "grid-line"}, {"stroke", core_css_vars(plot).var(CoreCssVar::Grid)}, {"stroke-width", "1"},
+            });
+        }
+        group->add_child<SVG::Line>(x, x, y, y + direction * 5)->set_attr("class", "value-axis-mark");
+        auto* label = group->add_child<SVG::Text>(x, y + (top ? -9.0 : 17.0), tick.label);
+        style_text(label, 11.0);
+        label->set_attr("class", "x-tick");
+    }
+    if (!axis.label.empty()) {
+        auto* title = group->add_child<SVG::Text>((layout.plot_left + layout.plot_right) / 2,
+            y + (top ? -29.0 : 37.0), axis.label);
+        style_text(title, 13.0);
+        title->set_attr("class", "value-axis-title");
+    }
 }
 
 inline void draw_value_axis(SVG::SVG& plot, const ChartLayout& layout, const AxisPlan& axis,
@@ -304,7 +424,7 @@ inline std::vector<AxisTick> shared_x_ticks(const ResolvedObservations& data, co
         }
         return visible;
     }
-    const auto count = options.axes.bottom.ticks > 0 ? options.axes.bottom.ticks : options.x_ticks;
+    const auto count = options.axes.bottom.ticks > 0 ? options.axes.bottom.ticks.get() : options.x_ticks;
     std::vector<AxisTick> ticks;
     if (data.type == BottomAxisType::Date) {
         const auto visible = data.exact_bottom.value_or(data.x_extent);
@@ -349,11 +469,34 @@ inline std::vector<AxisTick> shared_x_ticks(const ResolvedObservations& data, co
     return ticks;
 }
 
+inline SVG::Rect* add_cartesian_bar(SVG::SVG& plot, const LinearScale& scale, BarInterval interval,
+                                    double position, double thickness, bool horizontal) {
+    const auto geometry = bar_geometry(scale, interval);
+    if (horizontal) return plot.add_child<SVG::Rect>(geometry.top, position, geometry.height, thickness);
+    return plot.add_child<SVG::Rect>(position, geometry.top, thickness, geometry.height);
+}
+
+inline double category_start(const ChartLayout& layout, bool horizontal) {
+    return horizontal ? layout.plot_top : layout.plot_left;
+}
+
+inline double category_extent(const ChartLayout& layout, bool horizontal) {
+    return horizontal ? layout.plot_bottom - layout.plot_top : layout.plot_right - layout.plot_left;
+}
+
+inline std::optional<BarInterval> clip_bar_interval(BarInterval interval, Bounds domain) {
+    const auto start = std::clamp(interval.start, domain.min, domain.max);
+    const auto end = std::clamp(interval.end, domain.min, domain.max);
+    if (start == end && (interval.start != interval.end || interval.start != start)) return std::nullopt;
+    return BarInterval{start, end};
+}
+
 inline void draw_shared_bars(SVG::SVG& plot, const ResolvedObservations& data,
                              const std::array<LinearScale, 2>& scales, const ChartLayout& layout,
                              const std::vector<std::string>& colors, BarLayout mode,
-                             const std::array<AxisPlan, 2>& axes) {
-    const auto slot = (layout.plot_right - layout.plot_left) / static_cast<double>(data.categories.size());
+                             const std::array<AxisPlan, 2>& axes, bool horizontal) {
+    const auto start = category_start(layout, horizontal);
+    const auto slot = category_extent(layout, horizontal) / static_cast<double>(data.categories.size());
     const auto group_width = slot * 0.72;
     const auto series_count = std::max<std::size_t>(1, data.series.size());
     const auto count = mode == BarLayout::Stacked ? 1 : series_count;
@@ -367,26 +510,35 @@ inline void draw_shared_bars(SVG::SVG& plot, const ResolvedObservations& data,
         const auto offset = grouped ? static_cast<double>(i) * (bar_width + gap) : 0.0;
         for (const auto& point : series.points) {
             const auto category = static_cast<std::size_t>(point.x);
-            const auto x = layout.plot_left + slot * point.x + (slot - group_width) / 2 + offset;
+            const auto position = start + slot * point.x + (slot - group_width) / 2 + offset;
             auto interval = grouped ? BarInterval{0, point.y} : stack[category].add(point.y);
             if (axes[axis_index(side)].exact) {
-                const auto domain = scale.domain();
-                interval.start = std::clamp(interval.start, domain.min, domain.max);
-                interval.end = std::clamp(interval.end, domain.min, domain.max);
-                if (point.y != 0 && interval.start == interval.end) continue;
+                const auto clipped = clip_bar_interval(interval, scale.domain());
+                if (!clipped) continue;
+                interval = *clipped;
             }
-            const auto geometry = bar_geometry(scale, interval);
-            auto* bar = plot.add_child<SVG::Rect>(x, geometry.top, bar_width, geometry.height);
+            auto* bar = add_cartesian_bar(plot, scale, interval, position, bar_width, horizontal);
+            const auto side_class = horizontal
+                ? (side == YAxis::Right ? "bar-top" : "bar-bottom")
+                : (side == YAxis::Right ? "bar-right" : "bar-left");
             bar->class_list().add("bar").add(grouped ? "bar-grouped" : "bar-segment")
-                .add(side == YAxis::Right ? "bar-right" : "bar-left").add(colors[i]);
+                .add(side_class).add(colors[i]);
             bar->set_attr("data-series-index", std::to_string(i));
             bar->set_attr("data-category-index", std::to_string(category));
             bar->add_child<SVG::Title>(data.categories[category] + ": " + series.label + " " + observed_number(point.y));
         }
     }
+}
+
+inline void draw_bar_category_regions(SVG::SVG& plot, const ResolvedObservations& data,
+                                      const ChartLayout& layout, bool horizontal) {
+    const auto start = category_start(layout, horizontal);
+    const auto slot = category_extent(layout, horizontal) / static_cast<double>(data.categories.size());
     for (std::size_t i = 0; i < data.categories.size(); ++i) {
-        auto* region = plot.add_child<SVG::Rect>(layout.plot_left + slot * static_cast<double>(i), layout.plot_top,
-                                                slot, layout.plot_bottom - layout.plot_top);
+        const auto position = start + slot * static_cast<double>(i);
+        auto* region = horizontal
+            ? plot.add_child<SVG::Rect>(layout.plot_left, position, layout.plot_right - layout.plot_left, slot)
+            : plot.add_child<SVG::Rect>(position, layout.plot_top, slot, layout.plot_bottom - layout.plot_top);
         region->set_attrs({
             {"class", "bar-category-region"}, {"data-category-index", std::to_string(i)},
             {"data-category-key", data.category_keys[i]},
@@ -452,7 +604,11 @@ inline void draw_shared_lines(SVG::SVG& root, SVG::SVG& plot, const ResolvedObse
 }
 
 inline std::pair<std::vector<std::string>, CategoryLabelPlan> shared_category_labels(
-    std::vector<std::string> labels, const ChartLayout& layout, int count) {
+    std::vector<std::string> labels, const ChartLayout& layout, int count, bool horizontal = false) {
+    if (horizontal && !labels.empty()) {
+        const auto capacity = std::max(1, static_cast<int>(std::floor(category_extent(layout, true) / 14.0)));
+        count = count > 0 ? std::min(capacity, count) : capacity;
+    }
     if (count > 0) {
         std::vector<std::size_t> visible;
         for (std::size_t i = 0; i < labels.size(); ++i) {
@@ -473,6 +629,7 @@ inline std::pair<std::vector<std::string>, CategoryLabelPlan> shared_category_la
             labels = std::move(sparse);
         }
     }
+    if (horizontal) return {std::move(labels), {}};
     auto plan = plan_category_labels(labels, layout);
     if (count > 0 && plan.stride > 1) {
         // Clamp the candidate list to the same spacing rule as automatic
@@ -526,36 +683,41 @@ inline std::string register_cartesian_clip(SVG::SVG& root, Bounds x, Bounds y, s
     return "url(#" + id + ")";
 }
 
-inline Chart render_cartesian(const std::vector<CartesianSeries>& input, ChartOptions options,
-                              bool bars, BarLayout mode = BarLayout::Grouped) {
-    if (options.axes.bottom.ticks < 0 || options.x_ticks < 1) {
-        throw std::invalid_argument("Bottom axis tick counts must be positive");
-    }
-    const auto data = resolve_observations(input, options.axes.bottom, bars);
+inline Chart render_resolved_cartesian(const ResolvedObservations& data, ChartOptions options,
+                                       bool bars, BarLayout mode, bool horizontal, auto&& draw_bars) {
     const auto axes = plan_value_axes(data, options, bars, mode);
     // Reserve measured label gutters before deciding how many category labels fit.
     const auto gutter = [](const AxisPlan& axis) {
         return axis.active ? axis.label_width + (axis.label.empty() ? 14.0 : 36.0) : 0.0;
     };
-    options.margins.left = std::max(options.margins.left, gutter(axes[0]));
-    options.margins.right = std::max(options.margins.right, gutter(axes[1]));
+    if (horizontal) {
+        // Category text can extend the viewport. Keep the configured plot
+        // width even when a row has a particularly long label.
+        const auto half_tick_width = std::max(axes[0].label_width, axes[1].label_width) / 2;
+        options.margins.left = std::max(options.margins.left, half_tick_width);
+        options.margins.right = std::max(options.margins.right, half_tick_width);
+    } else {
+        options.margins.left = std::max(options.margins.left, gutter(axes[0]));
+        options.margins.right = std::max(options.margins.right, gutter(axes[1]));
+    }
     const auto layout = chart_layout(options);
     if (!(layout.plot_left < layout.plot_right && layout.plot_top < layout.plot_bottom)) {
         throw std::invalid_argument("Chart dimensions must leave room for its axes");
     }
-    const Bounds y_range{layout.plot_bottom, layout.plot_top};
-    const std::array scales{LinearScale(axes[0].active ? axes[0].domain : Bounds{0, 1}, y_range),
-                             LinearScale(axes[1].active ? axes[1].domain : Bounds{0, 1}, y_range)};
+    const Bounds value_range = horizontal ? Bounds{layout.plot_left, layout.plot_right}
+                                          : Bounds{layout.plot_bottom, layout.plot_top};
+    const std::array scales{LinearScale(axes[0].active ? axes[0].domain : Bounds{0, 1}, value_range),
+                             LinearScale(axes[1].active ? axes[1].domain : Bounds{0, 1}, value_range)};
     SVG::SVG root(SVG::SVGAttrib{{"xmlns", "http://www.w3.org/2000/svg"}});
     add_common_styles(root);
     if (bars) add_bar_chart_styles(root);
     else add_line_chart_styles(root);
     add_responsive_chart_root_attrs(root, options, bars ? "Bar chart" : "Line chart");
     std::string description;
-    if (!axes[0].label.empty()) description = "Left axis: " + axes[0].label;
+    if (!axes[0].label.empty()) description = std::string(horizontal ? "Bottom axis: " : "Left axis: ") + axes[0].label;
     if (!axes[1].label.empty()) {
         if (!description.empty()) description += ". ";
-        description += "Right axis: " + axes[1].label;
+        description += std::string(horizontal ? "Top axis: " : "Right axis: ") + axes[1].label;
     }
     if (!description.empty()) root.set_attr("aria-description", description);
     const auto color = core_css_vars(root).var(CoreCssVar::Color);
@@ -581,11 +743,14 @@ inline Chart render_cartesian(const std::vector<CartesianSeries>& input, ChartOp
         }
     }
     if (legend.size() <= 1 && !has_bands) legend.clear();
-    add_axis_line(plot, layout.plot_left, layout.plot_right, layout.plot_bottom, layout.plot_bottom);
+    if (horizontal) add_axis_line(plot, layout.plot_left, layout.plot_left, layout.plot_top, layout.plot_bottom);
+    else add_axis_line(plot, layout.plot_left, layout.plot_right, layout.plot_bottom, layout.plot_bottom);
     for (std::size_t i = 0; i < axes.size(); ++i) {
         if (!axes[i].active) continue;
-        draw_value_axis(plot, layout, axes[i], scales[i], registry.class_for(root, axes[i].color),
-                        i == 1, i == 0 || !axes[0].active);
+        const auto axis_color = registry.class_for(root, axes[i].color);
+        const auto grid = i == 0 || !axes[0].active;
+        if (horizontal) draw_horizontal_value_axis(plot, layout, axes[i], scales[i], axis_color, i == 1, grid);
+        else draw_value_axis(plot, layout, axes[i], scales[i], axis_color, i == 1, grid);
     }
     if (bars) {
         std::optional<double> prior_zero;
@@ -593,15 +758,36 @@ inline Chart render_cartesian(const std::vector<CartesianSeries>& input, ChartOp
             if (!axes[i].active || axes[i].domain.min >= 0) continue;
             const auto zero = scales[i].map(0);
             if (prior_zero && std::abs(*prior_zero - zero) < 1e-6) continue;
-            add_axis_line(plot, layout.plot_left, layout.plot_right, zero, zero);
+            if (horizontal) add_axis_line(plot, zero, zero, layout.plot_top, layout.plot_bottom);
+            else add_axis_line(plot, layout.plot_left, layout.plot_right, zero, zero);
             prior_zero = zero;
         }
     }
     const auto category_labels = data.type == BottomAxisType::Category || bars;
-    const auto [labels, label_plan] = shared_category_labels(data.categories, layout, options.axes.bottom.ticks);
+    const auto [labels, label_plan] = shared_category_labels(data.categories, layout, options.axes.bottom.ticks, horizontal);
     std::optional<LinearScale> x;
     if (!bars) x.emplace(shared_x_domain(data, options), Bounds{layout.plot_left, layout.plot_right});
-    if (category_labels) {
+    if (horizontal) {
+        const auto slot = category_extent(layout, true) / std::max<std::size_t>(1, labels.size());
+        double width = 0;
+        for (std::size_t i = 0; i < labels.size(); ++i) {
+            if (labels[i].empty()) continue;
+            const auto y = layout.plot_top + slot * (i + 0.5);
+            auto* label = plot.add_child<SVG::Text>(layout.plot_left - 9, y + 4, labels[i]);
+            style_text(label, 11.0, "end");
+            label->set_attr("class", "bar-label");
+            width = std::max(width, SVG::detail::TextEstimator(labels[i], 11, "").estimate().width);
+        }
+        const auto& key_label = axis_field_configured(options.axes.bottom.label) ? options.axes.bottom.label.get() : options.x_label;
+        if (!key_label.empty()) {
+            const auto x = layout.plot_left - width - 23;
+            const auto y = (layout.plot_top + layout.plot_bottom) / 2;
+            auto* title = plot.add_child<SVG::Text>(x, y, key_label);
+            style_text(title, 13.0);
+            title->set_attr("class", "left-axis-title");
+            title->transform().rotate(-90, x, y);
+        }
+    } else if (category_labels) {
         add_category_labels(plot, labels, layout, label_plan);
     } else {
         for (const auto& tick : shared_x_ticks(data, options, *x)) {
@@ -611,8 +797,8 @@ inline Chart render_cartesian(const std::vector<CartesianSeries>& input, ChartOp
             label->set_attr("class", "x-tick");
         }
     }
-    const auto x_label = options.axes.bottom.label.empty() ? options.x_label : options.axes.bottom.label;
-    if (!x_label.empty()) {
+    const auto x_label = axis_field_configured(options.axes.bottom.label) ? options.axes.bottom.label.get() : options.x_label;
+    if (!horizontal && !x_label.empty()) {
         auto* label = plot.add_child<SVG::Text>((layout.plot_left + layout.plot_right) / 2.0,
             std::max(layout.plot_bottom + 42.0, label_plan.min_axis_title_y), x_label);
         style_text(label, 13.0);
@@ -624,13 +810,17 @@ inline Chart render_cartesian(const std::vector<CartesianSeries>& input, ChartOp
         // width are serialized independently, so include their rounded sum.
         const auto count = static_cast<double>(data.categories.size());
         const auto slot = (layout.plot_right - layout.plot_left) / count;
-        const auto region_right = rounded_svg_coordinate(layout.plot_left + (count - 1) * slot) +
-                                  rounded_svg_coordinate(slot);
-        const auto region_bottom = rounded_svg_coordinate(layout.plot_top) +
-                                   rounded_svg_coordinate(layout.plot_bottom - layout.plot_top);
+        const auto horizontal_slot = (layout.plot_bottom - layout.plot_top) / count;
+        const auto region_right = horizontal
+            ? rounded_svg_coordinate(layout.plot_left) + rounded_svg_coordinate(layout.plot_right - layout.plot_left)
+            : rounded_svg_coordinate(layout.plot_left + (count - 1) * slot) + rounded_svg_coordinate(slot);
+        const auto region_bottom = horizontal
+            ? rounded_svg_coordinate(layout.plot_top + (count - 1) * horizontal_slot) + rounded_svg_coordinate(horizontal_slot)
+            : rounded_svg_coordinate(layout.plot_top) + rounded_svg_coordinate(layout.plot_bottom - layout.plot_top);
         plot_box = plot_box + SVG::Element::BoundingBox{rounded_svg_coordinate(layout.plot_left), region_right,
                                                        rounded_svg_coordinate(layout.plot_top), region_bottom};
-        draw_shared_bars(plot, data, scales, layout, colors, mode, axes);
+        draw_bars(plot, data, scales, layout, colors, mode, axes, horizontal, registry, root);
+        draw_bar_category_regions(plot, data, layout, horizontal);
     } else if (!bars) {
         const auto marker_x = data.exact_bottom
             ? Bounds{layout.plot_left, layout.plot_right} : marker_extent(*x, data.x_extent, line_marker_radius);
@@ -658,6 +848,22 @@ inline Chart render_cartesian(const std::vector<CartesianSeries>& input, ChartOp
     add_chart_title(root, options, frame);
     root.responsive_autoscale(SVG::AutoscaleOptions({8, 8, 8, 8}, false));
     return Chart(std::move(root));
+}
+
+inline Chart render_cartesian(const std::vector<CartesianSeries>& input, ChartOptions options,
+                              bool bars, BarLayout mode = BarLayout::Grouped,
+                              BarOrientation orientation = BarOrientation::Vertical) {
+    const auto horizontal = bars && orientation == BarOrientation::Horizontal;
+    options.axes = resolve_cartesian_axes(std::move(options.axes), horizontal);
+    if (options.axes.bottom.ticks < 0 || options.x_ticks < 1) {
+        throw std::invalid_argument("Key axis tick counts must be positive");
+    }
+    const auto data = resolve_observations(input, options.axes.bottom, bars);
+    return render_resolved_cartesian(data, std::move(options), bars, mode, horizontal,
+        [](auto& plot, const auto& data, const auto& scales, const auto& layout, const auto& colors,
+           auto mode, const auto& axes, bool horizontal, auto&, auto&) {
+            draw_shared_bars(plot, data, scales, layout, colors, mode, axes, horizontal);
+        });
 }
 
 } // namespace svgplot::detail

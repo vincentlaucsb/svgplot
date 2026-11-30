@@ -28,7 +28,7 @@ namespace svgplot {
 class LineChart {
 public:
     LineChart& series(std::string label, std::vector<Point> points, SeriesStyle style = {}) {
-        return series(Series{std::move(label), std::move(points), std::move(style.color), {}, style.y_axis});
+        return series(Series{std::move(label), std::move(points), std::move(style.color), {}, detail::series_axis(style)});
     }
 
     LineChart& series(Series series) {
@@ -87,7 +87,7 @@ public:
     [[nodiscard]] Chart render(ChartOptions options = {}) const {
         if (!cartesian_.empty()) {
             const bool legacy_numeric = !detail::has_shared_axes(options.axes) &&
-                std::ranges::all_of(cartesian_, [](const auto& item) { return item.style.y_axis == YAxis::Left; }) &&
+                std::ranges::all_of(cartesian_, [](const auto& item) { return detail::series_axis(item.style) == YAxis::Left; }) &&
                 detail::bottom_type(cartesian_, options.axes.bottom) == BottomAxisType::Numeric;
             if (!legacy_numeric) return detail::render_cartesian(cartesian_, std::move(options), false);
             auto resolved = detail::resolve_observations(cartesian_, options.axes.bottom, false);

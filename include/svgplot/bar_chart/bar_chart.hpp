@@ -21,6 +21,7 @@
 #include <concepts>
 #include <cstddef>
 #include <initializer_list>
+#include <map>
 #include <set>
 #include <stdexcept>
 #include <string>
@@ -80,6 +81,11 @@ public:
         return *this;
     }
 
+    BarChart& orientation(BarOrientation value) {
+        orientation_ = value;
+        return *this;
+    }
+
     BarChart& bar(std::string label,
                   double value,
                   std::string color = {}) {
@@ -123,17 +129,19 @@ public:
     }
 
     [[nodiscard]] Chart render(ChartOptions options = {}) const {
-        if (!cartesian_.empty()) return detail::render_cartesian(cartesian_, std::move(options), true, layout_);
+        if (!cartesian_.empty()) return detail::render_cartesian(cartesian_, std::move(options), true, layout_, orientation_);
+        if (bars_.empty() && groups_.empty() && stacks_.empty()) {
+            throw std::invalid_argument("bar chart requires at least one bar");
+        }
+        if (orientation_ == BarOrientation::Horizontal || detail::has_shared_axes(options.axes)) {
+            return render_legacy_cartesian(std::move(options));
+        }
         if (!groups_.empty()) {
             return render_grouped(std::move(options));
         }
         if (!stacks_.empty()) {
             return render_stacked(std::move(options));
         }
-        if (bars_.empty()) {
-            throw std::invalid_argument("bar chart requires at least one bar");
-        }
-
         SVG::SVG root(SVG::SVGAttrib{{"xmlns", "http://www.w3.org/2000/svg"}});
 
         detail::add_common_styles(root);
@@ -195,8 +203,10 @@ public:
     [[nodiscard]] std::pair<Chart, std::vector<std::size_t>> render_indexed_segments(ChartOptions options = {}) const {
         std::vector<std::size_t> indices;
         if (groups_.empty() && stacks_.empty()) throw std::invalid_argument("segmented chart requires at least one category");
-        auto chart = groups_.empty() ? render_stacked(std::move(options), &indices)
-                                     : render_grouped(std::move(options), &indices);
+        auto chart = orientation_ == BarOrientation::Horizontal || detail::has_shared_axes(options.axes)
+            ? render_legacy_cartesian(std::move(options), &indices)
+            : groups_.empty() ? render_stacked(std::move(options), &indices)
+                              : render_grouped(std::move(options), &indices);
         return {std::move(chart), std::move(indices)};
     }
 
@@ -307,6 +317,113 @@ private:
             }
         }
         return nullptr;
+    }
+
+    struct LegacyMark {
+        detail::BarInterval interval;
+        std::string color;
+        std::size_t lane;
+        std::size_t source_index;
+    };
+
+    [[nodiscard]] Chart render_legacy_cartesian(ChartOptions options, std::vector<std::size_t>* indices = nullptr) const {
+        const bool horizontal = orientation_ == BarOrientation::Horizontal;
+        options.axes = detail::resolve_cartesian_axes(std::move(options.axes), horizontal);
+        if (options.axes.bottom.ticks < 0 || options.x_ticks < 1) {
+            throw std::invalid_argument("Key axis tick counts must be positive");
+        }
+        if (options.axes.bottom.type != BottomAxisType::Auto && options.axes.bottom.type != BottomAxisType::Category) {
+            throw std::invalid_argument("Legacy bar rows require a categorical key axis");
+        }
+        if (options.axes.bottom.domain || options.axes.bottom.format != TickFormat::Auto) {
+            throw std::invalid_argument("Categorical keys do not support a domain or tick format");
+        }
+        const bool grouped = !groups_.empty();
+        const bool segmented = grouped || !stacks_.empty();
+        const auto& rows = grouped ? groups_ : stacks_;
+        const auto labels = segmented ? category_labels(rows) : category_labels(bars_);
+        const auto series_order = segment_series_order(rows);
+        const auto series_colors = segment_series_colors(rows, series_order);
+        const bool align_by_label = grouped && !series_order.empty() && all_segments_labeled(rows);
+        std::size_t lanes = align_by_label ? series_order.size() : 1;
+        if (grouped && !align_by_label) {
+            for (const auto& row : rows) lanes = std::max(lanes, row.segments.size());
+        }
+
+        const auto explicit_categories = !options.axes.bottom.categories.empty();
+        const auto& categories = explicit_categories ? options.axes.bottom.categories.get() : labels;
+        std::map<std::string_view, std::size_t> category_slots;
+        if (explicit_categories) {
+            for (std::size_t i = 0; i < categories.size(); ++i) {
+                if (!category_slots.emplace(categories[i], i).second) {
+                    throw std::invalid_argument("Key categories must be unique");
+                }
+            }
+        }
+        detail::ResolvedObservations data{BottomAxisType::Category, categories, categories};
+        std::vector<std::vector<LegacyMark>> marks(categories.size());
+        auto& primary = data.series.emplace_back(detail::ResolvedSeries{{}, YAxis::Left}).series;
+        std::size_t offset = 0;
+        for (std::size_t i = 0; i < labels.size(); ++i) {
+            std::size_t category = i;
+            if (explicit_categories) {
+                const auto position = category_slots.find(labels[i]);
+                if (position == category_slots.end()) throw std::invalid_argument("Unknown key category: " + labels[i]);
+                category = position->second;
+            }
+            if (!segmented) {
+                const auto& bar = bars_[i];
+                if (!std::isfinite(bar.value)) throw std::invalid_argument("Bars require finite values");
+                marks[category].push_back({{0.0, bar.value}, detail::palette::series_color(bar.color, i), 0, i});
+                primary.points.push_back({static_cast<double>(category), bar.value});
+                continue;
+            }
+            detail::BarStack stack;
+            const auto& row = rows[i];
+            const auto count = grouped ? lanes : row.segments.size();
+            for (std::size_t j = 0; j < count; ++j) {
+                const auto* segment = grouped ? grouped_segment_at(row, j, series_order, align_by_label) : &row.segments[j];
+                if (!segment || segment->value == 0.0) continue;
+                if (!std::isfinite(segment->value)) throw std::invalid_argument("Bars require finite values");
+                const auto interval = grouped ? detail::BarInterval{0.0, segment->value} : stack.add(segment->value);
+                const auto segment_index = static_cast<std::size_t>(segment - row.segments.data());
+                marks[category].push_back({interval, segment_color(*segment, j, series_order, series_colors),
+                                           grouped ? j : 0, offset + segment_index});
+                primary.points.push_back({static_cast<double>(category), interval.end});
+                // A stacked endpoint can look integral even when a segment is fractional.
+                if (!grouped) primary.points.push_back({static_cast<double>(category), segment->value});
+            }
+            offset += row.segments.size();
+        }
+        // Append labelled series for the existing legend ordering. Bounds
+        // are already accumulated on the primary series above.
+        for (std::size_t i = 0; i < series_order.size(); ++i) {
+            data.series.push_back({Series{series_order[i], {}, series_colors[i]}, YAxis::Left});
+        }
+        return detail::render_resolved_cartesian(data, std::move(options), true, BarLayout::Grouped, horizontal,
+            [&](auto& plot, const auto&, const auto& scales, const auto& layout, const auto&,
+                auto, const auto& axes, bool horizontal, auto& colors, auto& root) {
+                const auto start = detail::category_start(layout, horizontal);
+                const auto slot = detail::category_extent(layout, horizontal) / marks.size();
+                const auto group_width = slot * (grouped ? 0.72 : 0.64);
+                const auto gap = lanes > 1 ? group_width * 0.08 / (lanes - 1) : 0.0;
+                const auto thickness = (group_width - gap * (lanes - 1)) / lanes;
+                for (std::size_t i = 0; i < marks.size(); ++i) {
+                    const auto row = start + slot * i + (slot - group_width) / 2;
+                    for (const auto& mark : marks[i]) {
+                        auto interval = axes[0].exact ? detail::clip_bar_interval(mark.interval, scales[0].domain())
+                                                      : std::optional{mark.interval};
+                        if (!interval) continue;
+                        auto* rect = detail::add_cartesian_bar(plot, scales[0], *interval,
+                            row + mark.lane * (thickness + gap), thickness, horizontal);
+                        rect->class_list().add("bar");
+                        if (segmented) rect->class_list().add(grouped ? "bar-grouped" : "bar-segment");
+                        else rect->set_attr("data-source-index", std::to_string(mark.source_index));
+                        rect->class_list().add(colors.class_for(root, mark.color));
+                        if (indices) indices->push_back(mark.source_index);
+                    }
+                }
+            });
     }
 
     [[nodiscard]] Chart render_stacked(ChartOptions options, std::vector<std::size_t>* indices = nullptr) const {
@@ -482,6 +599,7 @@ private:
     }
 
     BarLayout layout_ = BarLayout::Grouped;
+    BarOrientation orientation_ = BarOrientation::Vertical;
     std::vector<CartesianSeries> cartesian_;
     std::vector<Bar> bars_;
     std::vector<SegmentedBar> stacks_;
