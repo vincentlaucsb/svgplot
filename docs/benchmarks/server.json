@@ -1,0 +1,2535 @@
+{
+  "environment": {
+    "cpu": "12th Gen Intel(R) Core(TM) i5-12400",
+    "os": "win32",
+    "arch": "x64",
+    "node": "v25.9.0",
+    "chromium": "148.0.7778.96",
+    "svgplot": "2.0.0",
+    "echarts": "6.1.0",
+    "d3": "7.9.2",
+    "wasmSha256": "dc30bb1a1bd103120f40b4f1326a2d6c1a2eb6d72c916bcb2ab1db3da5ba022e"
+  },
+  "samples": [
+    {
+      "engine": "svgplot",
+      "size": 100,
+      "round": 0,
+      "request": 0,
+      "ms": 66.65390000000002,
+      "bytes": 19065
+    },
+    {
+      "engine": "svgplot",
+      "size": 100,
+      "round": 0,
+      "request": 1,
+      "ms": 1.4358000000000288,
+      "bytes": 19065
+    },
+    {
+      "engine": "svgplot",
+      "size": 100,
+      "round": 0,
+      "request": 2,
+      "ms": 1.4008000000000038,
+      "bytes": 19062
+    },
+    {
+      "engine": "svgplot",
+      "size": 100,
+      "round": 0,
+      "request": 3,
+      "ms": 1.136099999999999,
+      "bytes": 19062
+    },
+    {
+      "engine": "svgplot",
+      "size": 100,
+      "round": 0,
+      "request": 4,
+      "ms": 1.3933000000000106,
+      "bytes": 19062
+    },
+    {
+      "engine": "echarts",
+      "size": 100,
+      "round": 0,
+      "request": 0,
+      "ms": 546.2918,
+      "bytes": 26746
+    },
+    {
+      "engine": "echarts",
+      "size": 100,
+      "round": 0,
+      "request": 1,
+      "ms": 13.599199999999882,
+      "bytes": 26748
+    },
+    {
+      "engine": "echarts",
+      "size": 100,
+      "round": 0,
+      "request": 2,
+      "ms": 6.791599999999789,
+      "bytes": 26833
+    },
+    {
+      "engine": "echarts",
+      "size": 100,
+      "round": 0,
+      "request": 3,
+      "ms": 5.951900000000023,
+      "bytes": 26882
+    },
+    {
+      "engine": "echarts",
+      "size": 100,
+      "round": 0,
+      "request": 4,
+      "ms": 6.347700000000032,
+      "bytes": 26888
+    },
+    {
+      "engine": "d3",
+      "size": 100,
+      "round": 0,
+      "request": 0,
+      "ms": 493.7164,
+      "bytes": 11377
+    },
+    {
+      "engine": "d3",
+      "size": 100,
+      "round": 0,
+      "request": 1,
+      "ms": 4.816600000000108,
+      "bytes": 11381
+    },
+    {
+      "engine": "d3",
+      "size": 100,
+      "round": 0,
+      "request": 2,
+      "ms": 4.080699999999979,
+      "bytes": 11369
+    },
+    {
+      "engine": "d3",
+      "size": 100,
+      "round": 0,
+      "request": 3,
+      "ms": 3.9476999999999407,
+      "bytes": 11372
+    },
+    {
+      "engine": "d3",
+      "size": 100,
+      "round": 0,
+      "request": 4,
+      "ms": 4.730000000000018,
+      "bytes": 11361
+    },
+    {
+      "engine": "svgplot",
+      "size": 1000,
+      "round": 0,
+      "request": 0,
+      "ms": 64.9831999999999,
+      "bytes": 148354
+    },
+    {
+      "engine": "svgplot",
+      "size": 1000,
+      "round": 0,
+      "request": 1,
+      "ms": 4.190800000000081,
+      "bytes": 148354
+    },
+    {
+      "engine": "svgplot",
+      "size": 1000,
+      "round": 0,
+      "request": 2,
+      "ms": 4.449399999999969,
+      "bytes": 148351
+    },
+    {
+      "engine": "svgplot",
+      "size": 1000,
+      "round": 0,
+      "request": 3,
+      "ms": 3.9189000000001215,
+      "bytes": 148354
+    },
+    {
+      "engine": "svgplot",
+      "size": 1000,
+      "round": 0,
+      "request": 4,
+      "ms": 3.134700000000066,
+      "bytes": 148354
+    },
+    {
+      "engine": "echarts",
+      "size": 1000,
+      "round": 0,
+      "request": 0,
+      "ms": 673.3751,
+      "bytes": 224135
+    },
+    {
+      "engine": "echarts",
+      "size": 1000,
+      "round": 0,
+      "request": 1,
+      "ms": 37.06970000000001,
+      "bytes": 224124
+    },
+    {
+      "engine": "echarts",
+      "size": 1000,
+      "round": 0,
+      "request": 2,
+      "ms": 32.94250000000011,
+      "bytes": 225163
+    },
+    {
+      "engine": "echarts",
+      "size": 1000,
+      "round": 0,
+      "request": 3,
+      "ms": 19.790899999999965,
+      "bytes": 225252
+    },
+    {
+      "engine": "echarts",
+      "size": 1000,
+      "round": 0,
+      "request": 4,
+      "ms": 20.706500000000233,
+      "bytes": 225172
+    },
+    {
+      "engine": "d3",
+      "size": 1000,
+      "round": 0,
+      "request": 0,
+      "ms": 538.3206,
+      "bytes": 96352
+    },
+    {
+      "engine": "d3",
+      "size": 1000,
+      "round": 0,
+      "request": 1,
+      "ms": 33.717699999999695,
+      "bytes": 96340
+    },
+    {
+      "engine": "d3",
+      "size": 1000,
+      "round": 0,
+      "request": 2,
+      "ms": 25.090999999999894,
+      "bytes": 96325
+    },
+    {
+      "engine": "d3",
+      "size": 1000,
+      "round": 0,
+      "request": 3,
+      "ms": 21.385600000000068,
+      "bytes": 96346
+    },
+    {
+      "engine": "d3",
+      "size": 1000,
+      "round": 0,
+      "request": 4,
+      "ms": 20.919799999999668,
+      "bytes": 96301
+    },
+    {
+      "engine": "svgplot",
+      "size": 10000,
+      "round": 0,
+      "request": 0,
+      "ms": 116.54930000000013,
+      "bytes": 1441244
+    },
+    {
+      "engine": "svgplot",
+      "size": 10000,
+      "round": 0,
+      "request": 1,
+      "ms": 22.88839999999982,
+      "bytes": 1441244
+    },
+    {
+      "engine": "svgplot",
+      "size": 10000,
+      "round": 0,
+      "request": 2,
+      "ms": 22.407700000000204,
+      "bytes": 1441244
+    },
+    {
+      "engine": "svgplot",
+      "size": 10000,
+      "round": 0,
+      "request": 3,
+      "ms": 21.183899999999994,
+      "bytes": 1441244
+    },
+    {
+      "engine": "svgplot",
+      "size": 10000,
+      "round": 0,
+      "request": 4,
+      "ms": 26.799499999999625,
+      "bytes": 1441244
+    },
+    {
+      "engine": "echarts",
+      "size": 10000,
+      "round": 0,
+      "request": 0,
+      "ms": 805.5955999999996,
+      "bytes": 2121614
+    },
+    {
+      "engine": "echarts",
+      "size": 10000,
+      "round": 0,
+      "request": 1,
+      "ms": 149.79399999999987,
+      "bytes": 2121822
+    },
+    {
+      "engine": "echarts",
+      "size": 10000,
+      "round": 0,
+      "request": 2,
+      "ms": 158.0674999999992,
+      "bytes": 2131808
+    },
+    {
+      "engine": "echarts",
+      "size": 10000,
+      "round": 0,
+      "request": 3,
+      "ms": 132.47100000000046,
+      "bytes": 2131858
+    },
+    {
+      "engine": "echarts",
+      "size": 10000,
+      "round": 0,
+      "request": 4,
+      "ms": 112.3766999999998,
+      "bytes": 2131764
+    },
+    {
+      "engine": "d3",
+      "size": 10000,
+      "round": 0,
+      "request": 0,
+      "ms": 785.9558999999999,
+      "bytes": 946054
+    },
+    {
+      "engine": "d3",
+      "size": 10000,
+      "round": 0,
+      "request": 1,
+      "ms": 202.66650000000027,
+      "bytes": 946013
+    },
+    {
+      "engine": "d3",
+      "size": 10000,
+      "round": 0,
+      "request": 2,
+      "ms": 188.41679999999997,
+      "bytes": 946100
+    },
+    {
+      "engine": "d3",
+      "size": 10000,
+      "round": 0,
+      "request": 3,
+      "ms": 190.02330000000075,
+      "bytes": 946046
+    },
+    {
+      "engine": "d3",
+      "size": 10000,
+      "round": 0,
+      "request": 4,
+      "ms": 177.23480000000018,
+      "bytes": 945998
+    },
+    {
+      "engine": "echarts",
+      "size": 100,
+      "round": 1,
+      "request": 0,
+      "ms": 728.9798999999994,
+      "bytes": 26751
+    },
+    {
+      "engine": "echarts",
+      "size": 100,
+      "round": 1,
+      "request": 1,
+      "ms": 16.84819999999945,
+      "bytes": 26762
+    },
+    {
+      "engine": "echarts",
+      "size": 100,
+      "round": 1,
+      "request": 2,
+      "ms": 9.339500000000044,
+      "bytes": 26844
+    },
+    {
+      "engine": "echarts",
+      "size": 100,
+      "round": 1,
+      "request": 3,
+      "ms": 7.292099999999664,
+      "bytes": 26866
+    },
+    {
+      "engine": "echarts",
+      "size": 100,
+      "round": 1,
+      "request": 4,
+      "ms": 10.324499999999716,
+      "bytes": 26875
+    },
+    {
+      "engine": "d3",
+      "size": 100,
+      "round": 1,
+      "request": 0,
+      "ms": 540.3262000000004,
+      "bytes": 11382
+    },
+    {
+      "engine": "d3",
+      "size": 100,
+      "round": 1,
+      "request": 1,
+      "ms": 6.80829999999969,
+      "bytes": 11375
+    },
+    {
+      "engine": "d3",
+      "size": 100,
+      "round": 1,
+      "request": 2,
+      "ms": 7.642799999999625,
+      "bytes": 11373
+    },
+    {
+      "engine": "d3",
+      "size": 100,
+      "round": 1,
+      "request": 3,
+      "ms": 6.654400000000351,
+      "bytes": 11391
+    },
+    {
+      "engine": "d3",
+      "size": 100,
+      "round": 1,
+      "request": 4,
+      "ms": 6.227599999999256,
+      "bytes": 11370
+    },
+    {
+      "engine": "svgplot",
+      "size": 100,
+      "round": 1,
+      "request": 0,
+      "ms": 67.43459999999959,
+      "bytes": 19062
+    },
+    {
+      "engine": "svgplot",
+      "size": 100,
+      "round": 1,
+      "request": 1,
+      "ms": 2.0619000000006054,
+      "bytes": 19064
+    },
+    {
+      "engine": "svgplot",
+      "size": 100,
+      "round": 1,
+      "request": 2,
+      "ms": 1.8283000000001266,
+      "bytes": 19064
+    },
+    {
+      "engine": "svgplot",
+      "size": 100,
+      "round": 1,
+      "request": 3,
+      "ms": 1.3004999999993743,
+      "bytes": 19064
+    },
+    {
+      "engine": "svgplot",
+      "size": 100,
+      "round": 1,
+      "request": 4,
+      "ms": 1.2789000000002488,
+      "bytes": 19067
+    },
+    {
+      "engine": "echarts",
+      "size": 1000,
+      "round": 1,
+      "request": 0,
+      "ms": 649.0886999999993,
+      "bytes": 224193
+    },
+    {
+      "engine": "echarts",
+      "size": 1000,
+      "round": 1,
+      "request": 1,
+      "ms": 31.535099999999147,
+      "bytes": 224156
+    },
+    {
+      "engine": "echarts",
+      "size": 1000,
+      "round": 1,
+      "request": 2,
+      "ms": 21.645300000000134,
+      "bytes": 225251
+    },
+    {
+      "engine": "echarts",
+      "size": 1000,
+      "round": 1,
+      "request": 3,
+      "ms": 15.746399999999994,
+      "bytes": 225285
+    },
+    {
+      "engine": "echarts",
+      "size": 1000,
+      "round": 1,
+      "request": 4,
+      "ms": 15.248199999999997,
+      "bytes": 225159
+    },
+    {
+      "engine": "d3",
+      "size": 1000,
+      "round": 1,
+      "request": 0,
+      "ms": 505.0626000000011,
+      "bytes": 96329
+    },
+    {
+      "engine": "d3",
+      "size": 1000,
+      "round": 1,
+      "request": 1,
+      "ms": 22.47069999999985,
+      "bytes": 96365
+    },
+    {
+      "engine": "d3",
+      "size": 1000,
+      "round": 1,
+      "request": 2,
+      "ms": 22.193099999998594,
+      "bytes": 96271
+    },
+    {
+      "engine": "d3",
+      "size": 1000,
+      "round": 1,
+      "request": 3,
+      "ms": 19.94000000000051,
+      "bytes": 96421
+    },
+    {
+      "engine": "d3",
+      "size": 1000,
+      "round": 1,
+      "request": 4,
+      "ms": 18.23080000000118,
+      "bytes": 96286
+    },
+    {
+      "engine": "svgplot",
+      "size": 1000,
+      "round": 1,
+      "request": 0,
+      "ms": 64.54569999999876,
+      "bytes": 148354
+    },
+    {
+      "engine": "svgplot",
+      "size": 1000,
+      "round": 1,
+      "request": 1,
+      "ms": 4.615599999999176,
+      "bytes": 148356
+    },
+    {
+      "engine": "svgplot",
+      "size": 1000,
+      "round": 1,
+      "request": 2,
+      "ms": 6.838399999998728,
+      "bytes": 148353
+    },
+    {
+      "engine": "svgplot",
+      "size": 1000,
+      "round": 1,
+      "request": 3,
+      "ms": 5.395400000001246,
+      "bytes": 148356
+    },
+    {
+      "engine": "svgplot",
+      "size": 1000,
+      "round": 1,
+      "request": 4,
+      "ms": 3.7150000000001455,
+      "bytes": 148353
+    },
+    {
+      "engine": "echarts",
+      "size": 10000,
+      "round": 1,
+      "request": 0,
+      "ms": 832.6278000000002,
+      "bytes": 2121812
+    },
+    {
+      "engine": "echarts",
+      "size": 10000,
+      "round": 1,
+      "request": 1,
+      "ms": 120.61679999999978,
+      "bytes": 2121862
+    },
+    {
+      "engine": "echarts",
+      "size": 10000,
+      "round": 1,
+      "request": 2,
+      "ms": 112.92250000000058,
+      "bytes": 2131840
+    },
+    {
+      "engine": "echarts",
+      "size": 10000,
+      "round": 1,
+      "request": 3,
+      "ms": 106.5046999999995,
+      "bytes": 2131915
+    },
+    {
+      "engine": "echarts",
+      "size": 10000,
+      "round": 1,
+      "request": 4,
+      "ms": 108.9984000000004,
+      "bytes": 2131835
+    },
+    {
+      "engine": "d3",
+      "size": 10000,
+      "round": 1,
+      "request": 0,
+      "ms": 683.4421000000002,
+      "bytes": 946122
+    },
+    {
+      "engine": "d3",
+      "size": 10000,
+      "round": 1,
+      "request": 1,
+      "ms": 196.42269999999917,
+      "bytes": 946037
+    },
+    {
+      "engine": "d3",
+      "size": 10000,
+      "round": 1,
+      "request": 2,
+      "ms": 185.87870000000112,
+      "bytes": 945958
+    },
+    {
+      "engine": "d3",
+      "size": 10000,
+      "round": 1,
+      "request": 3,
+      "ms": 182.62469999999848,
+      "bytes": 946089
+    },
+    {
+      "engine": "d3",
+      "size": 10000,
+      "round": 1,
+      "request": 4,
+      "ms": 182.77059999999983,
+      "bytes": 946012
+    },
+    {
+      "engine": "svgplot",
+      "size": 10000,
+      "round": 1,
+      "request": 0,
+      "ms": 116.49109999999928,
+      "bytes": 1441244
+    },
+    {
+      "engine": "svgplot",
+      "size": 10000,
+      "round": 1,
+      "request": 1,
+      "ms": 21.376800000000003,
+      "bytes": 1441246
+    },
+    {
+      "engine": "svgplot",
+      "size": 10000,
+      "round": 1,
+      "request": 2,
+      "ms": 21.15400000000045,
+      "bytes": 1441243
+    },
+    {
+      "engine": "svgplot",
+      "size": 10000,
+      "round": 1,
+      "request": 3,
+      "ms": 19.598400000000765,
+      "bytes": 1441246
+    },
+    {
+      "engine": "svgplot",
+      "size": 10000,
+      "round": 1,
+      "request": 4,
+      "ms": 19.831200000000536,
+      "bytes": 1441243
+    },
+    {
+      "engine": "d3",
+      "size": 100,
+      "round": 2,
+      "request": 0,
+      "ms": 502.7965000000004,
+      "bytes": 11382
+    },
+    {
+      "engine": "d3",
+      "size": 100,
+      "round": 2,
+      "request": 1,
+      "ms": 6.380300000000716,
+      "bytes": 11370
+    },
+    {
+      "engine": "d3",
+      "size": 100,
+      "round": 2,
+      "request": 2,
+      "ms": 4.910800000001473,
+      "bytes": 11377
+    },
+    {
+      "engine": "d3",
+      "size": 100,
+      "round": 2,
+      "request": 3,
+      "ms": 3.905000000000655,
+      "bytes": 11388
+    },
+    {
+      "engine": "d3",
+      "size": 100,
+      "round": 2,
+      "request": 4,
+      "ms": 6.272999999999229,
+      "bytes": 11393
+    },
+    {
+      "engine": "svgplot",
+      "size": 100,
+      "round": 2,
+      "request": 0,
+      "ms": 62.02440000000024,
+      "bytes": 19066
+    },
+    {
+      "engine": "svgplot",
+      "size": 100,
+      "round": 2,
+      "request": 1,
+      "ms": 2.198899999999412,
+      "bytes": 19065
+    },
+    {
+      "engine": "svgplot",
+      "size": 100,
+      "round": 2,
+      "request": 2,
+      "ms": 1.2391000000006898,
+      "bytes": 19065
+    },
+    {
+      "engine": "svgplot",
+      "size": 100,
+      "round": 2,
+      "request": 3,
+      "ms": 1.2671000000009371,
+      "bytes": 19065
+    },
+    {
+      "engine": "svgplot",
+      "size": 100,
+      "round": 2,
+      "request": 4,
+      "ms": 1.7217000000000553,
+      "bytes": 19065
+    },
+    {
+      "engine": "echarts",
+      "size": 100,
+      "round": 2,
+      "request": 0,
+      "ms": 604.3180000000011,
+      "bytes": 26760
+    },
+    {
+      "engine": "echarts",
+      "size": 100,
+      "round": 2,
+      "request": 1,
+      "ms": 13.967099999999846,
+      "bytes": 26744
+    },
+    {
+      "engine": "echarts",
+      "size": 100,
+      "round": 2,
+      "request": 2,
+      "ms": 6.428799999999683,
+      "bytes": 26851
+    },
+    {
+      "engine": "echarts",
+      "size": 100,
+      "round": 2,
+      "request": 3,
+      "ms": 7.107700000000477,
+      "bytes": 26897
+    },
+    {
+      "engine": "echarts",
+      "size": 100,
+      "round": 2,
+      "request": 4,
+      "ms": 6.189800000000105,
+      "bytes": 26882
+    },
+    {
+      "engine": "d3",
+      "size": 1000,
+      "round": 2,
+      "request": 0,
+      "ms": 567.2742999999991,
+      "bytes": 96357
+    },
+    {
+      "engine": "d3",
+      "size": 1000,
+      "round": 2,
+      "request": 1,
+      "ms": 30.578199999999924,
+      "bytes": 96415
+    },
+    {
+      "engine": "d3",
+      "size": 1000,
+      "round": 2,
+      "request": 2,
+      "ms": 32.09739999999874,
+      "bytes": 96371
+    },
+    {
+      "engine": "d3",
+      "size": 1000,
+      "round": 2,
+      "request": 3,
+      "ms": 22.215699999998833,
+      "bytes": 96331
+    },
+    {
+      "engine": "d3",
+      "size": 1000,
+      "round": 2,
+      "request": 4,
+      "ms": 19.532199999999648,
+      "bytes": 96278
+    },
+    {
+      "engine": "svgplot",
+      "size": 1000,
+      "round": 2,
+      "request": 0,
+      "ms": 74.21620000000075,
+      "bytes": 148355
+    },
+    {
+      "engine": "svgplot",
+      "size": 1000,
+      "round": 2,
+      "request": 1,
+      "ms": 4.548500000000786,
+      "bytes": 148354
+    },
+    {
+      "engine": "svgplot",
+      "size": 1000,
+      "round": 2,
+      "request": 2,
+      "ms": 5.822200000000521,
+      "bytes": 148351
+    },
+    {
+      "engine": "svgplot",
+      "size": 1000,
+      "round": 2,
+      "request": 3,
+      "ms": 6.10740000000078,
+      "bytes": 148354
+    },
+    {
+      "engine": "svgplot",
+      "size": 1000,
+      "round": 2,
+      "request": 4,
+      "ms": 3.700300000000425,
+      "bytes": 148351
+    },
+    {
+      "engine": "echarts",
+      "size": 1000,
+      "round": 2,
+      "request": 0,
+      "ms": 611.9126000000015,
+      "bytes": 224173
+    },
+    {
+      "engine": "echarts",
+      "size": 1000,
+      "round": 2,
+      "request": 1,
+      "ms": 32.076100000000224,
+      "bytes": 224190
+    },
+    {
+      "engine": "echarts",
+      "size": 1000,
+      "round": 2,
+      "request": 2,
+      "ms": 24.715500000000247,
+      "bytes": 225233
+    },
+    {
+      "engine": "echarts",
+      "size": 1000,
+      "round": 2,
+      "request": 3,
+      "ms": 15.441100000000006,
+      "bytes": 225254
+    },
+    {
+      "engine": "echarts",
+      "size": 1000,
+      "round": 2,
+      "request": 4,
+      "ms": 19.08480000000054,
+      "bytes": 225167
+    },
+    {
+      "engine": "d3",
+      "size": 10000,
+      "round": 2,
+      "request": 0,
+      "ms": 659.7141999999985,
+      "bytes": 945842
+    },
+    {
+      "engine": "d3",
+      "size": 10000,
+      "round": 2,
+      "request": 1,
+      "ms": 201.2554,
+      "bytes": 945915
+    },
+    {
+      "engine": "d3",
+      "size": 10000,
+      "round": 2,
+      "request": 2,
+      "ms": 175.4962000000014,
+      "bytes": 945889
+    },
+    {
+      "engine": "d3",
+      "size": 10000,
+      "round": 2,
+      "request": 3,
+      "ms": 190.71700000000055,
+      "bytes": 945750
+    },
+    {
+      "engine": "d3",
+      "size": 10000,
+      "round": 2,
+      "request": 4,
+      "ms": 212.736200000003,
+      "bytes": 946017
+    },
+    {
+      "engine": "svgplot",
+      "size": 10000,
+      "round": 2,
+      "request": 0,
+      "ms": 111.24959999999919,
+      "bytes": 1441242
+    },
+    {
+      "engine": "svgplot",
+      "size": 10000,
+      "round": 2,
+      "request": 1,
+      "ms": 21.92319999999745,
+      "bytes": 1441244
+    },
+    {
+      "engine": "svgplot",
+      "size": 10000,
+      "round": 2,
+      "request": 2,
+      "ms": 25.466200000002573,
+      "bytes": 1441244
+    },
+    {
+      "engine": "svgplot",
+      "size": 10000,
+      "round": 2,
+      "request": 3,
+      "ms": 22.124700000000303,
+      "bytes": 1441244
+    },
+    {
+      "engine": "svgplot",
+      "size": 10000,
+      "round": 2,
+      "request": 4,
+      "ms": 22.869299999998475,
+      "bytes": 1441244
+    },
+    {
+      "engine": "echarts",
+      "size": 10000,
+      "round": 2,
+      "request": 0,
+      "ms": 844.0998,
+      "bytes": 2121870
+    },
+    {
+      "engine": "echarts",
+      "size": 10000,
+      "round": 2,
+      "request": 1,
+      "ms": 124.34720000000016,
+      "bytes": 2121823
+    },
+    {
+      "engine": "echarts",
+      "size": 10000,
+      "round": 2,
+      "request": 2,
+      "ms": 120.88360000000102,
+      "bytes": 2131723
+    },
+    {
+      "engine": "echarts",
+      "size": 10000,
+      "round": 2,
+      "request": 3,
+      "ms": 126.70260000000053,
+      "bytes": 2131728
+    },
+    {
+      "engine": "echarts",
+      "size": 10000,
+      "round": 2,
+      "request": 4,
+      "ms": 129.88839999999982,
+      "bytes": 2131817
+    },
+    {
+      "engine": "svgplot",
+      "size": 100,
+      "round": 3,
+      "request": 0,
+      "ms": 65.09419999999955,
+      "bytes": 19062
+    },
+    {
+      "engine": "svgplot",
+      "size": 100,
+      "round": 3,
+      "request": 1,
+      "ms": 1.7855000000017753,
+      "bytes": 19065
+    },
+    {
+      "engine": "svgplot",
+      "size": 100,
+      "round": 3,
+      "request": 2,
+      "ms": 1.685699999998178,
+      "bytes": 19065
+    },
+    {
+      "engine": "svgplot",
+      "size": 100,
+      "round": 3,
+      "request": 3,
+      "ms": 1.0754000000015367,
+      "bytes": 19065
+    },
+    {
+      "engine": "svgplot",
+      "size": 100,
+      "round": 3,
+      "request": 4,
+      "ms": 1.063799999999901,
+      "bytes": 19065
+    },
+    {
+      "engine": "echarts",
+      "size": 100,
+      "round": 3,
+      "request": 0,
+      "ms": 581.4344999999994,
+      "bytes": 26760
+    },
+    {
+      "engine": "echarts",
+      "size": 100,
+      "round": 3,
+      "request": 1,
+      "ms": 11.930100000001403,
+      "bytes": 26733
+    },
+    {
+      "engine": "echarts",
+      "size": 100,
+      "round": 3,
+      "request": 2,
+      "ms": 6.125599999999395,
+      "bytes": 26851
+    },
+    {
+      "engine": "echarts",
+      "size": 100,
+      "round": 3,
+      "request": 3,
+      "ms": 6.744299999998475,
+      "bytes": 26879
+    },
+    {
+      "engine": "echarts",
+      "size": 100,
+      "round": 3,
+      "request": 4,
+      "ms": 6.447899999999208,
+      "bytes": 26900
+    },
+    {
+      "engine": "d3",
+      "size": 100,
+      "round": 3,
+      "request": 0,
+      "ms": 449.5429000000004,
+      "bytes": 11389
+    },
+    {
+      "engine": "d3",
+      "size": 100,
+      "round": 3,
+      "request": 1,
+      "ms": 3.95770000000266,
+      "bytes": 11375
+    },
+    {
+      "engine": "d3",
+      "size": 100,
+      "round": 3,
+      "request": 2,
+      "ms": 3.9279999999998836,
+      "bytes": 11386
+    },
+    {
+      "engine": "d3",
+      "size": 100,
+      "round": 3,
+      "request": 3,
+      "ms": 4.126800000001822,
+      "bytes": 11386
+    },
+    {
+      "engine": "d3",
+      "size": 100,
+      "round": 3,
+      "request": 4,
+      "ms": 4.689000000002125,
+      "bytes": 11390
+    },
+    {
+      "engine": "svgplot",
+      "size": 1000,
+      "round": 3,
+      "request": 0,
+      "ms": 71.71470000000045,
+      "bytes": 148354
+    },
+    {
+      "engine": "svgplot",
+      "size": 1000,
+      "round": 3,
+      "request": 1,
+      "ms": 4.326900000000023,
+      "bytes": 148354
+    },
+    {
+      "engine": "svgplot",
+      "size": 1000,
+      "round": 3,
+      "request": 2,
+      "ms": 6.628199999999197,
+      "bytes": 148351
+    },
+    {
+      "engine": "svgplot",
+      "size": 1000,
+      "round": 3,
+      "request": 3,
+      "ms": 4.4421000000002095,
+      "bytes": 148354
+    },
+    {
+      "engine": "svgplot",
+      "size": 1000,
+      "round": 3,
+      "request": 4,
+      "ms": 4.224799999999959,
+      "bytes": 148351
+    },
+    {
+      "engine": "echarts",
+      "size": 1000,
+      "round": 3,
+      "request": 0,
+      "ms": 598.2270000000026,
+      "bytes": 224178
+    },
+    {
+      "engine": "echarts",
+      "size": 1000,
+      "round": 3,
+      "request": 1,
+      "ms": 33.3324999999968,
+      "bytes": 224173
+    },
+    {
+      "engine": "echarts",
+      "size": 1000,
+      "round": 3,
+      "request": 2,
+      "ms": 20.285800000001473,
+      "bytes": 225207
+    },
+    {
+      "engine": "echarts",
+      "size": 1000,
+      "round": 3,
+      "request": 3,
+      "ms": 14.052899999998772,
+      "bytes": 225264
+    },
+    {
+      "engine": "echarts",
+      "size": 1000,
+      "round": 3,
+      "request": 4,
+      "ms": 14.908299999999144,
+      "bytes": 225194
+    },
+    {
+      "engine": "d3",
+      "size": 1000,
+      "round": 3,
+      "request": 0,
+      "ms": 578.8127999999997,
+      "bytes": 96332
+    },
+    {
+      "engine": "d3",
+      "size": 1000,
+      "round": 3,
+      "request": 1,
+      "ms": 24.07459999999992,
+      "bytes": 96360
+    },
+    {
+      "engine": "d3",
+      "size": 1000,
+      "round": 3,
+      "request": 2,
+      "ms": 24.089600000002974,
+      "bytes": 96306
+    },
+    {
+      "engine": "d3",
+      "size": 1000,
+      "round": 3,
+      "request": 3,
+      "ms": 20.23649999999907,
+      "bytes": 96346
+    },
+    {
+      "engine": "d3",
+      "size": 1000,
+      "round": 3,
+      "request": 4,
+      "ms": 19.9304000000011,
+      "bytes": 96338
+    },
+    {
+      "engine": "svgplot",
+      "size": 10000,
+      "round": 3,
+      "request": 0,
+      "ms": 107.75170000000071,
+      "bytes": 1441244
+    },
+    {
+      "engine": "svgplot",
+      "size": 10000,
+      "round": 3,
+      "request": 1,
+      "ms": 22.681500000002416,
+      "bytes": 1441244
+    },
+    {
+      "engine": "svgplot",
+      "size": 10000,
+      "round": 3,
+      "request": 2,
+      "ms": 21.969100000002072,
+      "bytes": 1441241
+    },
+    {
+      "engine": "svgplot",
+      "size": 10000,
+      "round": 3,
+      "request": 3,
+      "ms": 19.331500000000233,
+      "bytes": 1441241
+    },
+    {
+      "engine": "svgplot",
+      "size": 10000,
+      "round": 3,
+      "request": 4,
+      "ms": 21.68159999999989,
+      "bytes": 1441244
+    },
+    {
+      "engine": "echarts",
+      "size": 10000,
+      "round": 3,
+      "request": 0,
+      "ms": 736.9746999999988,
+      "bytes": 2121708
+    },
+    {
+      "engine": "echarts",
+      "size": 10000,
+      "round": 3,
+      "request": 1,
+      "ms": 134.2438000000002,
+      "bytes": 2121651
+    },
+    {
+      "engine": "echarts",
+      "size": 10000,
+      "round": 3,
+      "request": 2,
+      "ms": 116.67060000000129,
+      "bytes": 2131807
+    },
+    {
+      "engine": "echarts",
+      "size": 10000,
+      "round": 3,
+      "request": 3,
+      "ms": 108.1147000000019,
+      "bytes": 2131887
+    },
+    {
+      "engine": "echarts",
+      "size": 10000,
+      "round": 3,
+      "request": 4,
+      "ms": 104.58939999999711,
+      "bytes": 2131926
+    },
+    {
+      "engine": "d3",
+      "size": 10000,
+      "round": 3,
+      "request": 0,
+      "ms": 795.6532000000007,
+      "bytes": 945783
+    },
+    {
+      "engine": "d3",
+      "size": 10000,
+      "round": 3,
+      "request": 1,
+      "ms": 205.14080000000104,
+      "bytes": 945899
+    },
+    {
+      "engine": "d3",
+      "size": 10000,
+      "round": 3,
+      "request": 2,
+      "ms": 172.5769999999975,
+      "bytes": 945830
+    },
+    {
+      "engine": "d3",
+      "size": 10000,
+      "round": 3,
+      "request": 3,
+      "ms": 197.70679999999993,
+      "bytes": 945914
+    },
+    {
+      "engine": "d3",
+      "size": 10000,
+      "round": 3,
+      "request": 4,
+      "ms": 178.93959999999788,
+      "bytes": 945998
+    },
+    {
+      "engine": "echarts",
+      "size": 100,
+      "round": 4,
+      "request": 0,
+      "ms": 597.847899999997,
+      "bytes": 26760
+    },
+    {
+      "engine": "echarts",
+      "size": 100,
+      "round": 4,
+      "request": 1,
+      "ms": 10.942800000000716,
+      "bytes": 26748
+    },
+    {
+      "engine": "echarts",
+      "size": 100,
+      "round": 4,
+      "request": 2,
+      "ms": 7.391299999999319,
+      "bytes": 26854
+    },
+    {
+      "engine": "echarts",
+      "size": 100,
+      "round": 4,
+      "request": 3,
+      "ms": 5.701600000000326,
+      "bytes": 26837
+    },
+    {
+      "engine": "echarts",
+      "size": 100,
+      "round": 4,
+      "request": 4,
+      "ms": 5.840299999999843,
+      "bytes": 26858
+    },
+    {
+      "engine": "d3",
+      "size": 100,
+      "round": 4,
+      "request": 0,
+      "ms": 509.5807999999997,
+      "bytes": 11392
+    },
+    {
+      "engine": "d3",
+      "size": 100,
+      "round": 4,
+      "request": 1,
+      "ms": 4.921699999998964,
+      "bytes": 11383
+    },
+    {
+      "engine": "d3",
+      "size": 100,
+      "round": 4,
+      "request": 2,
+      "ms": 4.603300000002491,
+      "bytes": 11361
+    },
+    {
+      "engine": "d3",
+      "size": 100,
+      "round": 4,
+      "request": 3,
+      "ms": 4.687799999999697,
+      "bytes": 11370
+    },
+    {
+      "engine": "d3",
+      "size": 100,
+      "round": 4,
+      "request": 4,
+      "ms": 5.589500000001863,
+      "bytes": 11373
+    },
+    {
+      "engine": "svgplot",
+      "size": 100,
+      "round": 4,
+      "request": 0,
+      "ms": 69.53399999999965,
+      "bytes": 19065
+    },
+    {
+      "engine": "svgplot",
+      "size": 100,
+      "round": 4,
+      "request": 1,
+      "ms": 1.6835999999966589,
+      "bytes": 19062
+    },
+    {
+      "engine": "svgplot",
+      "size": 100,
+      "round": 4,
+      "request": 2,
+      "ms": 1.7329000000027008,
+      "bytes": 19062
+    },
+    {
+      "engine": "svgplot",
+      "size": 100,
+      "round": 4,
+      "request": 3,
+      "ms": 1.5648000000001048,
+      "bytes": 19062
+    },
+    {
+      "engine": "svgplot",
+      "size": 100,
+      "round": 4,
+      "request": 4,
+      "ms": 1.6876000000011118,
+      "bytes": 19062
+    },
+    {
+      "engine": "echarts",
+      "size": 1000,
+      "round": 4,
+      "request": 0,
+      "ms": 665.9830000000002,
+      "bytes": 224225
+    },
+    {
+      "engine": "echarts",
+      "size": 1000,
+      "round": 4,
+      "request": 1,
+      "ms": 26.492699999998877,
+      "bytes": 224175
+    },
+    {
+      "engine": "echarts",
+      "size": 1000,
+      "round": 4,
+      "request": 2,
+      "ms": 23.935300000001007,
+      "bytes": 225215
+    },
+    {
+      "engine": "echarts",
+      "size": 1000,
+      "round": 4,
+      "request": 3,
+      "ms": 14.268400000000838,
+      "bytes": 225296
+    },
+    {
+      "engine": "echarts",
+      "size": 1000,
+      "round": 4,
+      "request": 4,
+      "ms": 14.169299999997747,
+      "bytes": 225224
+    },
+    {
+      "engine": "d3",
+      "size": 1000,
+      "round": 4,
+      "request": 0,
+      "ms": 505.7988000000005,
+      "bytes": 96299
+    },
+    {
+      "engine": "d3",
+      "size": 1000,
+      "round": 4,
+      "request": 1,
+      "ms": 21.845799999999144,
+      "bytes": 96365
+    },
+    {
+      "engine": "d3",
+      "size": 1000,
+      "round": 4,
+      "request": 2,
+      "ms": 21.584100000000035,
+      "bytes": 96357
+    },
+    {
+      "engine": "d3",
+      "size": 1000,
+      "round": 4,
+      "request": 3,
+      "ms": 18.759500000000116,
+      "bytes": 96371
+    },
+    {
+      "engine": "d3",
+      "size": 1000,
+      "round": 4,
+      "request": 4,
+      "ms": 18.219199999999546,
+      "bytes": 96359
+    },
+    {
+      "engine": "svgplot",
+      "size": 1000,
+      "round": 4,
+      "request": 0,
+      "ms": 65.4451999999983,
+      "bytes": 148354
+    },
+    {
+      "engine": "svgplot",
+      "size": 1000,
+      "round": 4,
+      "request": 1,
+      "ms": 4.8597999999983585,
+      "bytes": 148354
+    },
+    {
+      "engine": "svgplot",
+      "size": 1000,
+      "round": 4,
+      "request": 2,
+      "ms": 5.829799999999523,
+      "bytes": 148351
+    },
+    {
+      "engine": "svgplot",
+      "size": 1000,
+      "round": 4,
+      "request": 3,
+      "ms": 5.604299999999057,
+      "bytes": 148354
+    },
+    {
+      "engine": "svgplot",
+      "size": 1000,
+      "round": 4,
+      "request": 4,
+      "ms": 3.672999999998865,
+      "bytes": 148351
+    },
+    {
+      "engine": "echarts",
+      "size": 10000,
+      "round": 4,
+      "request": 0,
+      "ms": 776.8867000000027,
+      "bytes": 2121825
+    },
+    {
+      "engine": "echarts",
+      "size": 10000,
+      "round": 4,
+      "request": 1,
+      "ms": 144.7556000000004,
+      "bytes": 2121732
+    },
+    {
+      "engine": "echarts",
+      "size": 10000,
+      "round": 4,
+      "request": 2,
+      "ms": 139.98479999999836,
+      "bytes": 2131880
+    },
+    {
+      "engine": "echarts",
+      "size": 10000,
+      "round": 4,
+      "request": 3,
+      "ms": 122.57560000000012,
+      "bytes": 2131875
+    },
+    {
+      "engine": "echarts",
+      "size": 10000,
+      "round": 4,
+      "request": 4,
+      "ms": 111.44090000000142,
+      "bytes": 2131860
+    },
+    {
+      "engine": "d3",
+      "size": 10000,
+      "round": 4,
+      "request": 0,
+      "ms": 815.8472999999976,
+      "bytes": 946017
+    },
+    {
+      "engine": "d3",
+      "size": 10000,
+      "round": 4,
+      "request": 1,
+      "ms": 201.9910000000018,
+      "bytes": 946126
+    },
+    {
+      "engine": "d3",
+      "size": 10000,
+      "round": 4,
+      "request": 2,
+      "ms": 200.91479999999865,
+      "bytes": 946042
+    },
+    {
+      "engine": "d3",
+      "size": 10000,
+      "round": 4,
+      "request": 3,
+      "ms": 194.27560000000085,
+      "bytes": 945957
+    },
+    {
+      "engine": "d3",
+      "size": 10000,
+      "round": 4,
+      "request": 4,
+      "ms": 171.87079999999696,
+      "bytes": 945857
+    },
+    {
+      "engine": "svgplot",
+      "size": 10000,
+      "round": 4,
+      "request": 0,
+      "ms": 109.41050000000178,
+      "bytes": 1441241
+    },
+    {
+      "engine": "svgplot",
+      "size": 10000,
+      "round": 4,
+      "request": 1,
+      "ms": 23.276700000002165,
+      "bytes": 1441244
+    },
+    {
+      "engine": "svgplot",
+      "size": 10000,
+      "round": 4,
+      "request": 2,
+      "ms": 20.903999999998632,
+      "bytes": 1441244
+    },
+    {
+      "engine": "svgplot",
+      "size": 10000,
+      "round": 4,
+      "request": 3,
+      "ms": 22.40820000000167,
+      "bytes": 1441244
+    },
+    {
+      "engine": "svgplot",
+      "size": 10000,
+      "round": 4,
+      "request": 4,
+      "ms": 24.992099999999482,
+      "bytes": 1441244
+    },
+    {
+      "engine": "d3",
+      "size": 100,
+      "round": 5,
+      "request": 0,
+      "ms": 490.53499999999985,
+      "bytes": 11362
+    },
+    {
+      "engine": "d3",
+      "size": 100,
+      "round": 5,
+      "request": 1,
+      "ms": 5.185300000001007,
+      "bytes": 11385
+    },
+    {
+      "engine": "d3",
+      "size": 100,
+      "round": 5,
+      "request": 2,
+      "ms": 5.635300000001735,
+      "bytes": 11380
+    },
+    {
+      "engine": "d3",
+      "size": 100,
+      "round": 5,
+      "request": 3,
+      "ms": 5.030699999999342,
+      "bytes": 11372
+    },
+    {
+      "engine": "d3",
+      "size": 100,
+      "round": 5,
+      "request": 4,
+      "ms": 5.4716000000007625,
+      "bytes": 11366
+    },
+    {
+      "engine": "svgplot",
+      "size": 100,
+      "round": 5,
+      "request": 0,
+      "ms": 63.633200000000215,
+      "bytes": 19062
+    },
+    {
+      "engine": "svgplot",
+      "size": 100,
+      "round": 5,
+      "request": 1,
+      "ms": 2.698599999999715,
+      "bytes": 19062
+    },
+    {
+      "engine": "svgplot",
+      "size": 100,
+      "round": 5,
+      "request": 2,
+      "ms": 2.2435999999979686,
+      "bytes": 19062
+    },
+    {
+      "engine": "svgplot",
+      "size": 100,
+      "round": 5,
+      "request": 3,
+      "ms": 2.017700000000332,
+      "bytes": 19062
+    },
+    {
+      "engine": "svgplot",
+      "size": 100,
+      "round": 5,
+      "request": 4,
+      "ms": 1.7296999999998661,
+      "bytes": 19065
+    },
+    {
+      "engine": "echarts",
+      "size": 100,
+      "round": 5,
+      "request": 0,
+      "ms": 671.6915999999983,
+      "bytes": 26740
+    },
+    {
+      "engine": "echarts",
+      "size": 100,
+      "round": 5,
+      "request": 1,
+      "ms": 11.997499999997672,
+      "bytes": 26722
+    },
+    {
+      "engine": "echarts",
+      "size": 100,
+      "round": 5,
+      "request": 2,
+      "ms": 7.041100000002189,
+      "bytes": 26818
+    },
+    {
+      "engine": "echarts",
+      "size": 100,
+      "round": 5,
+      "request": 3,
+      "ms": 5.400900000000547,
+      "bytes": 26888
+    },
+    {
+      "engine": "echarts",
+      "size": 100,
+      "round": 5,
+      "request": 4,
+      "ms": 5.987199999999575,
+      "bytes": 26879
+    },
+    {
+      "engine": "d3",
+      "size": 1000,
+      "round": 5,
+      "request": 0,
+      "ms": 528.399599999997,
+      "bytes": 96352
+    },
+    {
+      "engine": "d3",
+      "size": 1000,
+      "round": 5,
+      "request": 1,
+      "ms": 22.53359999999884,
+      "bytes": 96363
+    },
+    {
+      "engine": "d3",
+      "size": 1000,
+      "round": 5,
+      "request": 2,
+      "ms": 22.080200000000332,
+      "bytes": 96344
+    },
+    {
+      "engine": "d3",
+      "size": 1000,
+      "round": 5,
+      "request": 3,
+      "ms": 19.536299999999756,
+      "bytes": 96305
+    },
+    {
+      "engine": "d3",
+      "size": 1000,
+      "round": 5,
+      "request": 4,
+      "ms": 18.81489999999758,
+      "bytes": 96339
+    },
+    {
+      "engine": "svgplot",
+      "size": 1000,
+      "round": 5,
+      "request": 0,
+      "ms": 77.22019999999975,
+      "bytes": 148354
+    },
+    {
+      "engine": "svgplot",
+      "size": 1000,
+      "round": 5,
+      "request": 1,
+      "ms": 4.7444999999970605,
+      "bytes": 148354
+    },
+    {
+      "engine": "svgplot",
+      "size": 1000,
+      "round": 5,
+      "request": 2,
+      "ms": 4.479000000002998,
+      "bytes": 148351
+    },
+    {
+      "engine": "svgplot",
+      "size": 1000,
+      "round": 5,
+      "request": 3,
+      "ms": 5.345600000000559,
+      "bytes": 148354
+    },
+    {
+      "engine": "svgplot",
+      "size": 1000,
+      "round": 5,
+      "request": 4,
+      "ms": 3.798900000001595,
+      "bytes": 148351
+    },
+    {
+      "engine": "echarts",
+      "size": 1000,
+      "round": 5,
+      "request": 0,
+      "ms": 621.3134999999966,
+      "bytes": 224178
+    },
+    {
+      "engine": "echarts",
+      "size": 1000,
+      "round": 5,
+      "request": 1,
+      "ms": 30.055500000002212,
+      "bytes": 224119
+    },
+    {
+      "engine": "echarts",
+      "size": 1000,
+      "round": 5,
+      "request": 2,
+      "ms": 22.573599999996077,
+      "bytes": 225244
+    },
+    {
+      "engine": "echarts",
+      "size": 1000,
+      "round": 5,
+      "request": 3,
+      "ms": 13.915999999997439,
+      "bytes": 225244
+    },
+    {
+      "engine": "echarts",
+      "size": 1000,
+      "round": 5,
+      "request": 4,
+      "ms": 15.342399999994086,
+      "bytes": 225152
+    },
+    {
+      "engine": "d3",
+      "size": 10000,
+      "round": 5,
+      "request": 0,
+      "ms": 690.1087000000043,
+      "bytes": 945902
+    },
+    {
+      "engine": "d3",
+      "size": 10000,
+      "round": 5,
+      "request": 1,
+      "ms": 210.38940000000002,
+      "bytes": 946176
+    },
+    {
+      "engine": "d3",
+      "size": 10000,
+      "round": 5,
+      "request": 2,
+      "ms": 173.07879999999568,
+      "bytes": 945912
+    },
+    {
+      "engine": "d3",
+      "size": 10000,
+      "round": 5,
+      "request": 3,
+      "ms": 196.29179999999906,
+      "bytes": 945959
+    },
+    {
+      "engine": "d3",
+      "size": 10000,
+      "round": 5,
+      "request": 4,
+      "ms": 174.53430000000662,
+      "bytes": 945983
+    },
+    {
+      "engine": "svgplot",
+      "size": 10000,
+      "round": 5,
+      "request": 0,
+      "ms": 113.33649999999761,
+      "bytes": 1441244
+    },
+    {
+      "engine": "svgplot",
+      "size": 10000,
+      "round": 5,
+      "request": 1,
+      "ms": 21.77499999999418,
+      "bytes": 1441244
+    },
+    {
+      "engine": "svgplot",
+      "size": 10000,
+      "round": 5,
+      "request": 2,
+      "ms": 22.500299999999697,
+      "bytes": 1441244
+    },
+    {
+      "engine": "svgplot",
+      "size": 10000,
+      "round": 5,
+      "request": 3,
+      "ms": 26.067800000004354,
+      "bytes": 1441241
+    },
+    {
+      "engine": "svgplot",
+      "size": 10000,
+      "round": 5,
+      "request": 4,
+      "ms": 22.314800000000105,
+      "bytes": 1441241
+    },
+    {
+      "engine": "echarts",
+      "size": 10000,
+      "round": 5,
+      "request": 0,
+      "ms": 755.5472999999984,
+      "bytes": 2121920
+    },
+    {
+      "engine": "echarts",
+      "size": 10000,
+      "round": 5,
+      "request": 1,
+      "ms": 153.18109999999433,
+      "bytes": 2121778
+    },
+    {
+      "engine": "echarts",
+      "size": 10000,
+      "round": 5,
+      "request": 2,
+      "ms": 139.1024000000034,
+      "bytes": 2131825
+    },
+    {
+      "engine": "echarts",
+      "size": 10000,
+      "round": 5,
+      "request": 3,
+      "ms": 138.3845999999976,
+      "bytes": 2131848
+    },
+    {
+      "engine": "echarts",
+      "size": 10000,
+      "round": 5,
+      "request": 4,
+      "ms": 112.34900000000198,
+      "bytes": 2131821
+    },
+    {
+      "engine": "svgplot",
+      "size": 100,
+      "round": 6,
+      "request": 0,
+      "ms": 66.08980000000156,
+      "bytes": 19065
+    },
+    {
+      "engine": "svgplot",
+      "size": 100,
+      "round": 6,
+      "request": 1,
+      "ms": 1.7586999999984982,
+      "bytes": 19065
+    },
+    {
+      "engine": "svgplot",
+      "size": 100,
+      "round": 6,
+      "request": 2,
+      "ms": 1.5885999999954947,
+      "bytes": 19065
+    },
+    {
+      "engine": "svgplot",
+      "size": 100,
+      "round": 6,
+      "request": 3,
+      "ms": 1.116600000001199,
+      "bytes": 19065
+    },
+    {
+      "engine": "svgplot",
+      "size": 100,
+      "round": 6,
+      "request": 4,
+      "ms": 1.1683999999950174,
+      "bytes": 19065
+    },
+    {
+      "engine": "echarts",
+      "size": 100,
+      "round": 6,
+      "request": 0,
+      "ms": 627.5144,
+      "bytes": 26766
+    },
+    {
+      "engine": "echarts",
+      "size": 100,
+      "round": 6,
+      "request": 1,
+      "ms": 14.272900000003574,
+      "bytes": 26752
+    },
+    {
+      "engine": "echarts",
+      "size": 100,
+      "round": 6,
+      "request": 2,
+      "ms": 7.204200000000128,
+      "bytes": 26848
+    },
+    {
+      "engine": "echarts",
+      "size": 100,
+      "round": 6,
+      "request": 3,
+      "ms": 6.608200000002398,
+      "bytes": 26867
+    },
+    {
+      "engine": "echarts",
+      "size": 100,
+      "round": 6,
+      "request": 4,
+      "ms": 7.603499999997439,
+      "bytes": 26870
+    },
+    {
+      "engine": "d3",
+      "size": 100,
+      "round": 6,
+      "request": 0,
+      "ms": 516.0855999999985,
+      "bytes": 11375
+    },
+    {
+      "engine": "d3",
+      "size": 100,
+      "round": 6,
+      "request": 1,
+      "ms": 4.36699999999837,
+      "bytes": 11379
+    },
+    {
+      "engine": "d3",
+      "size": 100,
+      "round": 6,
+      "request": 2,
+      "ms": 4.761999999995169,
+      "bytes": 11391
+    },
+    {
+      "engine": "d3",
+      "size": 100,
+      "round": 6,
+      "request": 3,
+      "ms": 4.518499999998312,
+      "bytes": 11387
+    },
+    {
+      "engine": "d3",
+      "size": 100,
+      "round": 6,
+      "request": 4,
+      "ms": 4.3620000000009895,
+      "bytes": 11381
+    },
+    {
+      "engine": "svgplot",
+      "size": 1000,
+      "round": 6,
+      "request": 0,
+      "ms": 81.15039999999863,
+      "bytes": 148354
+    },
+    {
+      "engine": "svgplot",
+      "size": 1000,
+      "round": 6,
+      "request": 1,
+      "ms": 4.72960000000603,
+      "bytes": 148354
+    },
+    {
+      "engine": "svgplot",
+      "size": 1000,
+      "round": 6,
+      "request": 2,
+      "ms": 4.4399000000048545,
+      "bytes": 148351
+    },
+    {
+      "engine": "svgplot",
+      "size": 1000,
+      "round": 6,
+      "request": 3,
+      "ms": 5.964399999997113,
+      "bytes": 148354
+    },
+    {
+      "engine": "svgplot",
+      "size": 1000,
+      "round": 6,
+      "request": 4,
+      "ms": 3.5152000000016415,
+      "bytes": 148351
+    },
+    {
+      "engine": "echarts",
+      "size": 1000,
+      "round": 6,
+      "request": 0,
+      "ms": 654.3616000000038,
+      "bytes": 224159
+    },
+    {
+      "engine": "echarts",
+      "size": 1000,
+      "round": 6,
+      "request": 1,
+      "ms": 30.58600000000297,
+      "bytes": 224147
+    },
+    {
+      "engine": "echarts",
+      "size": 1000,
+      "round": 6,
+      "request": 2,
+      "ms": 20.953600000000733,
+      "bytes": 225239
+    },
+    {
+      "engine": "echarts",
+      "size": 1000,
+      "round": 6,
+      "request": 3,
+      "ms": 14.913799999994808,
+      "bytes": 225217
+    },
+    {
+      "engine": "echarts",
+      "size": 1000,
+      "round": 6,
+      "request": 4,
+      "ms": 15.14089999999851,
+      "bytes": 225141
+    },
+    {
+      "engine": "d3",
+      "size": 1000,
+      "round": 6,
+      "request": 0,
+      "ms": 487.77419999999984,
+      "bytes": 96334
+    },
+    {
+      "engine": "d3",
+      "size": 1000,
+      "round": 6,
+      "request": 1,
+      "ms": 23.50460000000021,
+      "bytes": 96336
+    },
+    {
+      "engine": "d3",
+      "size": 1000,
+      "round": 6,
+      "request": 2,
+      "ms": 22.171800000003714,
+      "bytes": 96371
+    },
+    {
+      "engine": "d3",
+      "size": 1000,
+      "round": 6,
+      "request": 3,
+      "ms": 19.72679999999673,
+      "bytes": 96325
+    },
+    {
+      "engine": "d3",
+      "size": 1000,
+      "round": 6,
+      "request": 4,
+      "ms": 18.6591000000044,
+      "bytes": 96362
+    },
+    {
+      "engine": "svgplot",
+      "size": 10000,
+      "round": 6,
+      "request": 0,
+      "ms": 101.37319999999454,
+      "bytes": 1441244
+    },
+    {
+      "engine": "svgplot",
+      "size": 10000,
+      "round": 6,
+      "request": 1,
+      "ms": 25.016100000000733,
+      "bytes": 1441241
+    },
+    {
+      "engine": "svgplot",
+      "size": 10000,
+      "round": 6,
+      "request": 2,
+      "ms": 28.44850000000588,
+      "bytes": 1441244
+    },
+    {
+      "engine": "svgplot",
+      "size": 10000,
+      "round": 6,
+      "request": 3,
+      "ms": 21.745600000002014,
+      "bytes": 1441244
+    },
+    {
+      "engine": "svgplot",
+      "size": 10000,
+      "round": 6,
+      "request": 4,
+      "ms": 22.043400000002293,
+      "bytes": 1441244
+    },
+    {
+      "engine": "echarts",
+      "size": 10000,
+      "round": 6,
+      "request": 0,
+      "ms": 721.3557000000001,
+      "bytes": 2121795
+    },
+    {
+      "engine": "echarts",
+      "size": 10000,
+      "round": 6,
+      "request": 1,
+      "ms": 132.21289999999863,
+      "bytes": 2121879
+    },
+    {
+      "engine": "echarts",
+      "size": 10000,
+      "round": 6,
+      "request": 2,
+      "ms": 121.13910000000033,
+      "bytes": 2131838
+    },
+    {
+      "engine": "echarts",
+      "size": 10000,
+      "round": 6,
+      "request": 3,
+      "ms": 118.92229999999836,
+      "bytes": 2131704
+    },
+    {
+      "engine": "echarts",
+      "size": 10000,
+      "round": 6,
+      "request": 4,
+      "ms": 114.01030000000173,
+      "bytes": 2131741
+    },
+    {
+      "engine": "d3",
+      "size": 10000,
+      "round": 6,
+      "request": 0,
+      "ms": 723.535100000001,
+      "bytes": 945902
+    },
+    {
+      "engine": "d3",
+      "size": 10000,
+      "round": 6,
+      "request": 1,
+      "ms": 211.66960000000108,
+      "bytes": 946053
+    },
+    {
+      "engine": "d3",
+      "size": 10000,
+      "round": 6,
+      "request": 2,
+      "ms": 199.38069999999425,
+      "bytes": 946017
+    },
+    {
+      "engine": "d3",
+      "size": 10000,
+      "round": 6,
+      "request": 3,
+      "ms": 192.23830000000453,
+      "bytes": 945932
+    },
+    {
+      "engine": "d3",
+      "size": 10000,
+      "round": 6,
+      "request": 4,
+      "ms": 173.69339999999647,
+      "bytes": 945917
+    }
+  ]
+}

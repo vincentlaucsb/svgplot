@@ -42,8 +42,9 @@ async function addAsset(name, source, prefix = "/") {
 for (const name of ["line.js", "line-engine.mjs", "line-engine.wasm"]) await addAsset(name, out);
 if (labeled) {
     await addAsset("charts.js", out);
-    await addAsset("labeled.mjs", import.meta.url);
-    await addAsset("d3-chart.mjs", import.meta.url);
+    for (const module of ["labeled", "d3-chart", "svgplot-labeled", "echarts-labeled", "plotly-labeled", "verify-labeled"]) {
+        await addAsset(module + ".mjs", import.meta.url);
+    }
 }
 if (retained && baseline) {
     const dir = pathToFileURL(resolve(baseline) + sep);
@@ -104,9 +105,9 @@ try {
                         checkRetained: labeled && capture && (engine === "svgplot" || engine === "d3"),
                         module: labeled ? "/labeled.mjs" : libraries ? "/libraries.mjs" : "/trial.mjs" });
                     if (!libraries) {
-                        assert.deepEqual(result.ticks, [["-2.0", "24", "50", "76", "102"], ["-1.2", "-0.6", "0", "0.6", "1.2"]]);
-                        assert.deepEqual(result.viewBox.split(" ").map(Number), [-8, -8, 680.8, 348.6]);
-                        assert.deepEqual(result.plotBox.split(" ").map(Number), [38, 46.8, 664.8, 332.6]);
+                        assert.deepEqual(result.ticks, [["-2.0", "24", "50", "76", "102"], ["-1.16", "-0.58", "0", "0.58", "1.16"]]);
+                        assert.deepEqual(result.viewBox.split(" ").map(Number), [-8, -8, 687.8, 348.6]);
+                        assert.deepEqual(result.plotBox.split(" ").map(Number), [31, 46.8, 671.8, 332.6]);
                     }
                     if (capture) {
                         const png = await page.locator("main").screenshot();

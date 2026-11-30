@@ -14,7 +14,7 @@ export function createChart(host, config) {
         .attr("width", width).attr("height", height).attr("viewBox", `0 0 ${width} ${height}`)
         .attr("font-family", "sans-serif").attr("fill", "#222");
     svg.append("g").attr("class", "y-axis").attr("transform", `translate(${left},0)`)
-        .call(d3.axisLeft(y).tickValues(yticks).tickFormat(value => Number(value.toFixed(1)))
+        .call(d3.axisLeft(y).tickValues(yticks).tickFormat(value => Number(value.toFixed(2)))
             .tickSizeInner(left - right).tickSizeOuter(0))
         .call(axis => axis.selectAll(".tick line").attr("stroke-opacity", 0.15))
         .call(axis => axis.selectAll(".tick text").attr("x", -9));

@@ -57,6 +57,20 @@ test("the live example fits a phone and works after a direct visit", async ({ pa
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
+test("server export results and the ECharts example match the measured sources", async ({ page }) => {
+    await page.goto("performance.html");
+    const table = page.getByRole("table", { name: "Server-side SVG export medians" });
+    await expect(table.getByRole("row")).toHaveCount(10);
+    const href = await page.getByRole("link", { name: "Download the server samples." }).getAttribute("href");
+    const response = await page.request.get(href!);
+    expect(response.ok()).toBe(true);
+    const recorded = await response.json();
+    expect(recorded.samples).toHaveLength(315);
+    const source = await readFile(new URL("../../wasm/bench/ssr/echarts.mjs", import.meta.url), "utf8");
+    const displayed = await page.locator("pre code").filter({ hasText: "chart.renderToSVGString()" }).textContent();
+    expect(displayed?.trim()).toBe(source.replaceAll("\r\n", "\n").trim());
+});
+
 test("performance graphs separate first render and warm redraw for every comparison", async ({ page }) => {
     const recorded = JSON.parse(await readFile(new URL("../benchmarks/recorded.json", import.meta.url), "utf8"));
     const engines = ["svgplot", "echarts", "plotly", "d3"];
