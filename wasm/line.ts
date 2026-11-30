@@ -436,7 +436,11 @@ function parseSvg(host: HTMLElement, markup: string, scope?: string) {
     if (scope) {
         svg.setAttribute("data-svgplot", scope);
         for (const style of svg.querySelectorAll("style")) {
-            style.textContent = `@scope ([data-svgplot="${scope}"]) {\n${style.textContent?.replaceAll(":root", ":scope")}\n}`;
+            // Inside @scope, a bare svg selector matches nested SVGs. Include the
+            // chart root so it paints its themed background when opened on its own.
+            const css = style.textContent.replaceAll(":root", ":scope")
+                .replace(/^(\s*)svg(?=\s*\{)/gm, "$1:where(:scope), svg");
+            style.textContent = `@scope ([data-svgplot="${scope}"]) {\n${css}\n}`;
         }
     }
     return svg;

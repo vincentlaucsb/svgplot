@@ -140,3 +140,20 @@ test("horizontal grouped export sizes at phone width", async ({ page }) => {
   await expect(svg.locator("rect.bar")).toHaveCount(8);
   await expect(svg).toHaveScreenshot("horizontal-grouped-mobile.png");
 });
+
+test("one-shot export paints its own background in both color schemes", async ({ page }) => {
+  await page.setViewportSize({ width: 420, height: 250 });
+  const file = path.join(process.cwd(), "docs/public/server-benchmarks/10000-cold.svg");
+  await page.goto(pathToFileURL(file).href);
+  const svg = page.locator("svg").first();
+  const label = svg.locator(".bar-label").first();
+  for (const [scheme, background, foreground] of [
+    ["light", "rgb(255, 255, 255)", "rgb(17, 24, 39)"],
+    ["dark", "rgb(17, 24, 39)", "rgb(249, 250, 251)"],
+  ]) {
+    await page.emulateMedia({ colorScheme: scheme });
+    await expect(svg).toHaveCSS("background-color", background);
+    await expect(label).toHaveCSS("fill", foreground);
+  }
+  await expect(svg).toHaveScreenshot("one-shot-export-dark.png");
+});

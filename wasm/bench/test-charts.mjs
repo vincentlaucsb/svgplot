@@ -30,6 +30,7 @@ try {
         const y = el => el.querySelector(".line-series").getAttribute("d");
         const texts = () => [...svg.querySelectorAll("text")].map(el => el.textContent);
         function check(condition, message) { if (!condition) throw new Error(message); }
+        check(getComputedStyle(svg).backgroundColor === "rgb(255, 255, 255)", "Mounted chart root did not paint its light background");
         const changed = [[0, -2], [5, 1.2], [20, 2]];
         for (const points of [changed, [[0, -2], [5, 1.6], [20, 2]]]) {
             await lineChart(root, { ...options, data: points });

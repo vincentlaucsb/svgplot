@@ -33,7 +33,7 @@
 				--svgplot-grid: #e5e7eb;
 				--svgplot-text: #111827;
 			}
-			svg {
+			:where(:scope), svg {
 				background: var(--svgplot-background);
 			}
 			text {
