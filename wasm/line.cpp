@@ -146,7 +146,7 @@ emscripten::val configured_line_update(const emscripten::val& coordinates, const
     }
 }
 
-svgplot::ChartOptions read_chart_axes(const emscripten::val& spec, bool bars, svgplot::BarOrientation orientation);
+svgplot::CartesianChartOptions read_chart_axes(const emscripten::val& spec, bool bars, svgplot::BarOrientation orientation);
 
 std::string render_chart(std::string kind, const emscripten::val& spec) {
     try {
@@ -187,8 +187,8 @@ svgplot::Bounds read_numeric_domain(const emscripten::val& domain) {
                                            browser::number(domain[1], "Axis bound")});
 }
 
-svgplot::ValueAxisOptions read_value_axis(const emscripten::val& item) {
-    svgplot::ValueAxisOptions axis;
+svgplot::CartesianValueAxisOptions read_value_axis(const emscripten::val& item) {
+    svgplot::CartesianValueAxisOptions axis;
     if (!item["label"].isUndefined()) axis.label = browser::label(item, "label");
     if (!item["color"].isUndefined()) axis.color = browser::color(item);
     if (!item["ticks"].isUndefined()) axis.ticks = browser::ticks(item, "ticks", 5);
@@ -239,9 +239,9 @@ emscripten::val merge_axis(const emscripten::val& axes, const char* side, const 
     return merged;
 }
 
-svgplot::BottomAxisOptions read_key_axis(const emscripten::val& item) {
+svgplot::CartesianKeyAxisOptions read_key_axis(const emscripten::val& item) {
     using namespace svgplot;
-    BottomAxisOptions axis;
+    CartesianKeyAxisOptions axis;
     if (!item["type"].isUndefined()) {
         const auto kind = browser::text(item, "type");
         if (kind == "auto") axis.type = BottomAxisType::Auto;
@@ -273,9 +273,10 @@ svgplot::BottomAxisOptions read_key_axis(const emscripten::val& item) {
     return axis;
 }
 
-svgplot::ChartOptions read_chart_axes(const emscripten::val& spec, bool bars, svgplot::BarOrientation orientation) {
+svgplot::CartesianChartOptions read_chart_axes(const emscripten::val& spec, bool bars, svgplot::BarOrientation orientation) {
     using namespace svgplot;
-    auto options = bars ? browser::axes(spec) : browser::line_axes(spec);
+    CartesianChartOptions options{};
+    static_cast<ChartOptions&>(options) = bars ? browser::axes(spec) : browser::line_axes(spec);
     const auto axes = spec["axes"];
     if (axes.isUndefined()) return options;
     const bool horizontal = orientation == BarOrientation::Horizontal;
@@ -293,29 +294,9 @@ svgplot::ChartOptions read_chart_axes(const emscripten::val& spec, bool bars, sv
     const auto value = merge_axis(axes, value_side, "value", value_fields);
     const auto secondary = merge_axis(axes, secondary_side, "secondaryValue", value_fields);
 
-    const auto key_options = read_key_axis(key);
-    const auto value_options = read_value_axis(value);
-    const auto secondary_options = read_value_axis(secondary);
-    if (horizontal) {
-        options.axes.left.type = key_options.type;
-        options.axes.left.label = key_options.label;
-        options.axes.left.ticks = key_options.ticks;
-        options.axes.left.categories = key_options.categories;
-        options.axes.left.key_domain = key_options.domain;
-        options.axes.left.format = key_options.format;
-        options.axes.bottom.label = value_options.label;
-        options.axes.bottom.color = value_options.color;
-        options.axes.bottom.ticks = value_options.ticks;
-        options.axes.bottom.tick_mode = value_options.tick_mode;
-        if (value_options.domain) options.axes.bottom.domain = *value_options.domain;
-        options.axes.bottom.format = value_options.format;
-        options.axes.top = secondary_options;
-    } else {
-        options.axes.bottom = key_options;
-        options.axes.left = value_options;
-        options.axes.right = secondary_options;
-    }
-
+    options.axes.key = read_key_axis(key);
+    options.axes.value = read_value_axis(value);
+    options.axes.secondary_value = read_value_axis(secondary);
     return options;
 }
 
