@@ -114,8 +114,16 @@ inline ChartOptions line_axes(const val& spec) {
     return out;
 }
 
+inline BarOrientation bar_orientation(const val& spec) {
+    const auto orientation = text(spec, "orientation", "vertical");
+    if (orientation == "horizontal") return BarOrientation::Horizontal;
+    if (orientation == "vertical") return BarOrientation::Vertical;
+    throw std::invalid_argument("Unknown bar orientation");
+}
+
 inline BarChart read_bars(const val& spec) {
     BarChart chart;
+    chart.orientation(bar_orientation(spec));
     const auto mode = text(spec, "mode", "simple");
     if (mode != "simple" && mode != "grouped" && mode != "stacked") throw std::invalid_argument("Unknown bar mode");
     const auto data = spec["data"];
@@ -138,10 +146,6 @@ inline BarChart read_bars(const val& spec) {
         }
     }
     return chart;
-}
-
-inline std::string render_bars(const val& spec) {
-    return read_bars(spec).render(axes(spec)).str();
 }
 
 inline std::string render_heatmap(const val& spec) {

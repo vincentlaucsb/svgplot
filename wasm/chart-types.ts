@@ -3,6 +3,8 @@ export type Label = string | false;
 export type TickFormat = "auto" | "number" | "percent" | "date" | "iso-date";
 export type TickMode = "auto" | "continuous" | "integer";
 export type YAxis = "left" | "right";
+export type ValueAxis = "primary" | "secondary";
+export type BarOrientation = "vertical" | "horizontal";
 export type ObservationKey = number | string;
 export type Observation = readonly [key: ObservationKey, value: number] |
     { readonly x: ObservationKey; readonly y: number };
@@ -10,12 +12,13 @@ export type Observations = readonly Observation[] | Readonly<Record<string, numb
 export interface SeriesStyle {
     color?: string;
     yAxis?: YAxis;
+    valueAxis?: ValueAxis;
 }
 export interface CartesianSeries extends SeriesStyle {
     label: string;
     data: Observations;
 }
-export interface BottomAxisOptions {
+export interface KeyAxisOptions {
     type?: "auto" | "numeric" | "category" | "date";
     label?: Label;
     ticks?: number;
@@ -23,6 +26,8 @@ export interface BottomAxisOptions {
     domain?: readonly [min: number, max: number] | readonly [min: string, max: string];
     format?: TickFormat;
 }
+/** The bottom axis is the key axis on line charts and vertical bars. */
+export interface BottomAxisOptions extends KeyAxisOptions {}
 export interface ValueAxisOptions {
     label?: Label;
     color?: string;
@@ -31,10 +36,20 @@ export interface ValueAxisOptions {
     domain?: readonly [min: number, max: number];
     format?: Exclude<TickFormat, "date" | "iso-date">;
 }
-export interface CartesianAxes {
+interface AxisAliases {
+    key?: KeyAxisOptions;
+    value?: ValueAxisOptions;
+    secondaryValue?: ValueAxisOptions;
+}
+export interface CartesianAxes extends AxisAliases {
     bottom?: BottomAxisOptions;
     left?: ValueAxisOptions;
     right?: ValueAxisOptions;
+}
+export interface HorizontalCartesianAxes extends AxisAliases {
+    left?: KeyAxisOptions;
+    bottom?: ValueAxisOptions;
+    top?: ValueAxisOptions;
 }
 export interface LegendOptions {
     visible?: boolean;
@@ -81,15 +96,18 @@ export interface Bar {
     value: number;
     color?: string;
 }
-export type LegacyBarChartOptions = Omit<AxisOptions, "xTicks"> & (
+type OrientedBarAxes =
+    { orientation?: "vertical"; axes?: CartesianAxes } |
+    { orientation: "horizontal"; axes?: HorizontalCartesianAxes };
+
+export type LegacyBarChartOptions = Omit<AxisOptions, "xTicks"> & OrientedBarAxes & (
     { mode?: "simple"; data: readonly Bar[] } |
     { mode: "grouped" | "stacked"; data: ReadonlyArray<{ label: string; segments: readonly Bar[] }> }
 );
-export interface SeriesBarOptions extends AxisOptions {
+export type SeriesBarOptions = AxisOptions & OrientedBarAxes & {
     series: readonly CartesianSeries[];
     layout?: "grouped" | "stacked";
-    axes?: CartesianAxes;
-}
+};
 export type BarChartOptions = LegacyBarChartOptions | SeriesBarOptions;
 export interface HeatmapOptions extends BaseOptions {
     data: ReadonlyArray<{ date: string; value?: number; label?: string; categories?: readonly string[] }>;

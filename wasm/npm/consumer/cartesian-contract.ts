@@ -1,6 +1,7 @@
 import {
     barChart, dateAxis, formatDate, lineChart,
-    type CartesianAxes, type CartesianSeries, type SeriesBarOptions, type MultiLineOptions,
+    type BarOrientation, type CartesianAxes, type CartesianSeries, type HorizontalCartesianAxes,
+    type SeriesBarOptions, type MultiLineOptions, type ValueAxis,
 } from "svgplot-wasm";
 import type {
     barChart as embeddedBars,
@@ -74,6 +75,30 @@ export async function verifyCartesianContract(bars: HTMLElement, lines: HTMLElem
     } finally {
         viewportHost.remove();
         otherHost.remove();
+    }
+    const orientation: BarOrientation = "horizontal";
+    const valueAxis: ValueAxis = "secondary";
+    const horizontalAxes: HorizontalCartesianAxes = {
+        key: dateAxis({ label: "Week" }),
+        bottom: { label: "Reps" },
+        value: { tickMode: "integer" },
+        top: { label: "Weight (lb)" },
+    };
+    const horizontalSeries = [series[0], { label: series[1].label, data: series[1].data, valueAxis }];
+    const horizontalOptions = { orientation, axes: horizontalAxes, series: horizontalSeries } satisfies SeriesBarOptions;
+    const horizontal = await barChart(document.createElement("div"), horizontalOptions);
+    const horizontalRegions = horizontal.querySelectorAll(".bar-category-region");
+    if (horizontalRegions.length !== 2 ||
+        !horizontal.querySelector(".axis-top")?.textContent?.includes("Weight (lb)") ||
+        Number(horizontalRegions[0].getAttribute("y")) >= Number(horizontalRegions[1].getAttribute("y"))) {
+        throw new Error("Packed horizontal bars lost their top axis or chronological rows");
+    }
+    const aliasLine = await lineChart(document.createElement("div"), {
+        axes: { key: dateAxis(), value: { label: "Reps" }, secondaryValue: { label: "Weight" } },
+        series: horizontalSeries,
+    });
+    if (!aliasLine.querySelector(".axis-right")?.textContent?.includes("Weight")) {
+        throw new Error("Shared axis roles did not resolve on a line chart");
     }
     return { left, right, label: formatDate("2026-11-23") };
 }

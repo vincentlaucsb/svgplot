@@ -91,8 +91,8 @@ export function formatDate(value: string): string {
 }
 
 function usesSharedSeries(options: MultiLineOptions) {
-    return options.axes !== undefined || options.series.some(({ yAxis, data }) =>
-        (yAxis !== undefined && yAxis !== "left") || (Array.isArray(data) &&
+    return options.axes !== undefined || options.series.some(({ yAxis, valueAxis, data }) =>
+        valueAxis !== undefined || (yAxis !== undefined && yAxis !== "left") || (Array.isArray(data) &&
             data.some(point => typeof (Array.isArray(point) ? point[0] : point?.x) === "string")));
 }
 
@@ -280,7 +280,7 @@ function updateMultiLine(engine: Engine, host: HTMLElement, state: ChartState, o
 
 function reuseElement<T extends SVGElement>(old: T, fresh: T): T {
     for (const attr of fresh.attributes) setChanged(old, attr.name, attr.value);
-    for (const attr of ["data-series-index", "data-point-index", "data-band-index", "clip-path"]) {
+    for (const attr of ["data-series-index", "data-point-index", "data-band-index", "data-source-index", "clip-path"]) {
         if (!fresh.hasAttribute(attr)) old.removeAttribute(attr);
     }
     fresh.replaceWith(old);
@@ -305,6 +305,25 @@ function segmentKeys(items: readonly Bar[], ends: Uint32Array): string[] {
     return keys;
 }
 
+function categoryRegions(svg: SVGSVGElement) {
+    const occurrences = new Map<string, number>();
+    return Array.from(svg.querySelectorAll<SVGElement>(".bar-category-region"), region => {
+        const label = region.getAttribute("data-category-key")!;
+        const occurrence = occurrences.get(label) ?? 0;
+        occurrences.set(label, occurrence + 1);
+        return [JSON.stringify([label, occurrence]), region] as const;
+    });
+}
+
+// Preserve app-owned selection attributes while updating the native hit region.
+function reuseCategoryRegion(old: SVGElement, fresh: SVGElement) {
+    for (const name of ["x", "y", "width", "height", "data-category-index"]) {
+        setChanged(old, name, fresh.getAttribute(name)!);
+    }
+    fresh.replaceWith(old);
+    return old;
+}
+
 export async function barChart(target: string | HTMLElement, options: BarChartOptions) {
     const host = chartHost(target);
     const engine = await engineForCharts();
@@ -315,9 +334,10 @@ export async function barChart(target: string | HTMLElement, options: BarChartOp
     }
     const { title, xLabel, yLabel, width, height, yTicks, yTickMode, legend } = options;
     if (!Array.isArray(options.data)) throw new TypeError("Bar data must be an array");
-    const key = JSON.stringify([options.mode ?? "simple", title, xLabel, yLabel, width, height, yTicks, yTickMode, legend]);
+    const key = JSON.stringify([options.mode ?? "simple", options.orientation ?? "vertical", options.axes !== undefined,
+        title, xLabel, yLabel, width, height, yTicks, yTickMode, legend]);
     const previous = state.svg?.parentNode === host ? state.bars : undefined;
-    let sameLayout = previous?.key === key;
+    let sameLayout = options.orientation !== "horizontal" && options.axes === undefined && previous?.key === key;
     let items: readonly Bar[], ends: Uint32Array | undefined, rowLabels: string[] | undefined;
     if (options.mode === "grouped" || options.mode === "stacked") {
         const flat: Bar[] = [];
@@ -350,6 +370,7 @@ export async function barChart(target: string | HTMLElement, options: BarChartOp
     }
     const update = engine.barUpdate(options, values, sameLayout ? previous?.frame : undefined, ends);
     if ("geometry" in update && previous) {
+        previous.values = values;
         const geometry = update.geometry.split(" ");
         for (let i = 0; i < previous.rects.length; ++i) {
             const source = previous.indices?.[i] ?? i;
@@ -363,15 +384,24 @@ export async function barChart(target: string | HTMLElement, options: BarChartOp
     const rects = Array.from(fresh.querySelectorAll<SVGRectElement>("rect.bar"));
     const indices = update.indices;
     const keys = ends ? segmentKeys(items, ends) : undefined;
-    const rectKeys = rects.map((_, i) => keys && indices ? keys[indices[i]] : i);
+    const rectKeys = rects.map((rect, i) => {
+        if (keys && indices) return keys[indices[i]];
+        const source = rect.getAttribute("data-source-index");
+        return source === null ? i : Number(source);
+    });
     if (previous) {
+        if (options.orientation === "horizontal" || options.axes !== undefined) {
+            const oldRegions = new Map(categoryRegions(state.svg!));
+            for (const [id, region] of categoryRegions(fresh)) {
+                const old = oldRegions.get(id);
+                if (old) reuseCategoryRegion(old, region);
+            }
+        }
         const old = new Map(previous.rectKeys.map((k, i) => [k, previous.rects[i]]));
         for (let i = 0; i < rects.length; ++i) {
             const retained = old.get(rectKeys[i]);
             if (!retained) continue;
-            for (const attr of rects[i].attributes) setChanged(retained, attr.name, attr.value);
-            rects[i].replaceWith(retained);
-            rects[i] = retained;
+            rects[i] = reuseElement(retained, rects[i]);
         }
     }
     const svg = installSvg(host, fresh, state);
@@ -486,11 +516,7 @@ function installCartesian(host: HTMLElement, state: ChartState, kind: "line" | "
             // Keep marks and hit targets live across value updates. Their geometry
             // and any tooltip text come from the same native render.
             if (old.matches(".bar-category-region")) {
-                for (const name of ["x", "y", "width", "height", "data-category-index"]) {
-                    setChanged(old, name, next.getAttribute(name)!);
-                }
-                next.replaceWith(old);
-                nodes.set(key, old);
+                nodes.set(key, reuseCategoryRegion(old, next));
             } else {
                 if (old.matches(".line-band")) {
                     const retained = Array.from(old.children);
@@ -527,7 +553,7 @@ function installCartesian(host: HTMLElement, state: ChartState, kind: "line" | "
         }
     }
     for (const axis of fresh.querySelectorAll<SVGElement>(".value-axis")) {
-        const key = axis.classList.contains("axis-right") ? "axis-right" : "axis-left";
+        const key = Array.from(axis.classList).find(name => name.startsWith("axis-"))!;
         const old = previous?.get(key);
         if (old?.outerHTML === axis.outerHTML) {
             axis.replaceWith(old);
