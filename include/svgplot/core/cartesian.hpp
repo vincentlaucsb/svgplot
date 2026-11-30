@@ -25,7 +25,7 @@ inline bool axis_field_configured(const AxisSetting<T>& field) {
     return field.specified() || field.get() != T{};
 }
 
-inline bool configured(const ValueAxisOptions& axis) {
+inline bool configured(const CartesianValueAxisOptions& axis) {
     return axis_field_configured(axis.label) || axis_field_configured(axis.color) ||
         axis_field_configured(axis.ticks) || axis_field_configured(axis.tick_mode) ||
         axis_field_configured(axis.domain) || axis_field_configured(axis.format) ||
@@ -33,14 +33,14 @@ inline bool configured(const ValueAxisOptions& axis) {
         axis_field_configured(axis.key_domain);
 }
 
-inline bool configured(const BottomAxisOptions& axis) {
+inline bool configured(const CartesianKeyAxisOptions& axis) {
     return axis_field_configured(axis.type) || axis_field_configured(axis.label) ||
         axis_field_configured(axis.categories) || axis_field_configured(axis.ticks) ||
         axis_field_configured(axis.domain) || axis_field_configured(axis.format) ||
         axis_field_configured(axis.color) || axis_field_configured(axis.tick_mode);
 }
 
-inline bool has_shared_axes(const CartesianAxes& axes) {
+inline bool has_shared_axes(const CartesianAxisDeclarations& axes) {
     return configured(axes.bottom) || configured(axes.left) || configured(axes.right) ||
            configured(axes.top) || configured(axes.key) || configured(axes.value) ||
            configured(axes.secondary_value);
@@ -57,7 +57,7 @@ inline void merge_axis_field(AxisSetting<T>& side, const AxisSetting<T>& role,
     side = role;
 }
 
-inline BottomAxisOptions merge_key_axis(BottomAxisOptions side, const BottomAxisOptions& role,
+inline CartesianKeyAxisOptions merge_key_axis(CartesianKeyAxisOptions side, const CartesianKeyAxisOptions& role,
                                        std::string_view side_name) {
     merge_axis_field(side.type, role.type, side_name, "key", "type");
     merge_axis_field(side.label, role.label, side_name, "key", "label");
@@ -65,14 +65,14 @@ inline BottomAxisOptions merge_key_axis(BottomAxisOptions side, const BottomAxis
     merge_axis_field(side.ticks, role.ticks, side_name, "key", "ticks");
     merge_axis_field(side.domain, role.domain, side_name, "key", "domain");
     merge_axis_field(side.format, role.format, side_name, "key", "format");
-    if (!side.color.empty() || side.tick_mode != TickMode::Auto ||
-        !role.color.empty() || role.tick_mode != TickMode::Auto) {
+    if (axis_field_configured(side.color) || axis_field_configured(side.tick_mode) ||
+        axis_field_configured(role.color) || axis_field_configured(role.tick_mode)) {
         throw std::invalid_argument("Key axes do not support color or tick_mode");
     }
     return side;
 }
 
-inline ValueAxisOptions merge_value_axis(ValueAxisOptions side, const ValueAxisOptions& role,
+inline CartesianValueAxisOptions merge_value_axis(CartesianValueAxisOptions side, const CartesianValueAxisOptions& role,
                                          std::string_view side_name, std::string_view role_name) {
     merge_axis_field(side.label, role.label, side_name, role_name, "label");
     merge_axis_field(side.color, role.color, side_name, role_name, "color");
@@ -80,8 +80,8 @@ inline ValueAxisOptions merge_value_axis(ValueAxisOptions side, const ValueAxisO
     merge_axis_field(side.tick_mode, role.tick_mode, side_name, role_name, "tick_mode");
     merge_axis_field(side.domain, role.domain, side_name, role_name, "domain");
     merge_axis_field(side.format, role.format, side_name, role_name, "format");
-    if (side.type != BottomAxisType::Auto || !side.categories.empty() || side.key_domain ||
-        role.type != BottomAxisType::Auto || !role.categories.empty() || role.key_domain) {
+    if (axis_field_configured(side.type) || axis_field_configured(side.categories) || axis_field_configured(side.key_domain) ||
+        axis_field_configured(role.type) || axis_field_configured(role.categories) || axis_field_configured(role.key_domain)) {
         throw std::invalid_argument("Value axes do not support key axis properties");
     }
     return side;
@@ -89,7 +89,7 @@ inline ValueAxisOptions merge_value_axis(ValueAxisOptions side, const ValueAxisO
 
 // The shared planner consumes key, primary and secondary settings in its
 // original bottom/left/right slots, independent of the physical layout.
-inline CartesianAxes resolve_cartesian_axes(CartesianAxes axes, bool horizontal) {
+inline CartesianAxisDeclarations resolve_cartesian_axes(CartesianAxisDeclarations axes, bool horizontal) {
     if (!horizontal) {
         if (configured(axes.top)) throw std::invalid_argument("The top axis requires horizontal bars");
         axes.bottom = merge_key_axis(std::move(axes.bottom), axes.key, "bottom");
@@ -98,7 +98,7 @@ inline CartesianAxes resolve_cartesian_axes(CartesianAxes axes, bool horizontal)
         return axes;
     }
     if (configured(axes.right)) throw std::invalid_argument("Use top for the secondary axis of horizontal bars");
-    BottomAxisOptions key{axes.left.type, std::move(axes.left.label), std::move(axes.left.categories),
+    CartesianKeyAxisOptions key{axes.left.type, std::move(axes.left.label), std::move(axes.left.categories),
         axes.left.ticks, axes.left.key_domain, axes.left.format, std::move(axes.left.color), axes.left.tick_mode};
     if (axis_field_configured(axes.left.domain)) {
         AxisSetting<std::optional<std::variant<Bounds, DateBounds>>> domain = std::nullopt;
@@ -108,7 +108,7 @@ inline CartesianAxes resolve_cartesian_axes(CartesianAxes axes, bool horizontal)
         }
         key.domain = domain;
     }
-    ValueAxisOptions value{std::move(axes.bottom.label), std::move(axes.bottom.color), axes.bottom.ticks,
+    CartesianValueAxisOptions value{std::move(axes.bottom.label), std::move(axes.bottom.color), axes.bottom.ticks,
         axes.bottom.tick_mode, {}, axes.bottom.format, axes.bottom.type, std::move(axes.bottom.categories)};
     if (axes.bottom.domain) {
         const auto* bounds = std::get_if<Bounds>(&*axes.bottom.domain);
@@ -121,6 +121,45 @@ inline CartesianAxes resolve_cartesian_axes(CartesianAxes axes, bool horizontal)
     axes.left = merge_value_axis(std::move(value), axes.value, "bottom", "value");
     axes.right = merge_value_axis(std::move(axes.top), axes.secondary_value, "top", "secondary_value");
     return axes;
+}
+
+inline bool has_shared_axes(const CartesianAxes& axes) {
+    const auto configured = [](const ValueAxisOptions& axis) {
+        return !axis.label.empty() || !axis.color.empty() || axis.ticks != 0 || axis.tick_mode != TickMode::Auto ||
+            axis.domain.has_value() || axis.format != TickFormat::Auto;
+    };
+    return axes.bottom.type != BottomAxisType::Auto || !axes.bottom.label.empty() || !axes.bottom.categories.empty() ||
+        axes.bottom.ticks != 0 || axes.bottom.domain.has_value() || axes.bottom.format != TickFormat::Auto ||
+        configured(axes.left) || configured(axes.right);
+}
+
+template <typename T>
+inline void promote_axis_field(AxisSetting<T>& target, T& source) {
+    if (source != T{}) target = std::move(source);
+}
+
+inline CartesianChartOptions cartesian_chart_options(ChartOptions options) {
+    auto axes = std::move(options.axes);
+    CartesianChartOptions result{};
+    static_cast<ChartOptions&>(result) = std::move(options);
+    auto& key = result.axes.bottom;
+    promote_axis_field(key.type, axes.bottom.type);
+    promote_axis_field(key.label, axes.bottom.label);
+    promote_axis_field(key.categories, axes.bottom.categories);
+    promote_axis_field(key.ticks, axes.bottom.ticks);
+    promote_axis_field(key.domain, axes.bottom.domain);
+    promote_axis_field(key.format, axes.bottom.format);
+    const auto promote_value = [](CartesianValueAxisOptions& target, ValueAxisOptions& source) {
+        promote_axis_field(target.label, source.label);
+        promote_axis_field(target.color, source.color);
+        promote_axis_field(target.ticks, source.ticks);
+        promote_axis_field(target.tick_mode, source.tick_mode);
+        promote_axis_field(target.domain, source.domain);
+        promote_axis_field(target.format, source.format);
+    };
+    promote_value(result.axes.left, axes.left);
+    promote_value(result.axes.right, axes.right);
+    return result;
 }
 
 inline std::size_t axis_index(YAxis axis) {
@@ -196,7 +235,7 @@ struct AxisPlan {
     }
 };
 
-inline std::array<AxisPlan, 2> plan_value_axes(const ResolvedObservations& data, const ChartOptions& options,
+inline std::array<AxisPlan, 2> plan_value_axes(const ResolvedObservations& data, const CartesianChartOptions& options,
                                                bool bars, BarLayout bar_layout) {
     std::array<AxisPlan, 2> axes{};
     std::vector<BarStack> stack(bar_layout == BarLayout::Stacked ? data.categories.size() : 0);
@@ -397,7 +436,7 @@ inline void draw_value_axis(SVG::SVG& plot, const ChartLayout& layout, const Axi
     }
 }
 
-inline Bounds shared_x_domain(const ResolvedObservations& data, const ChartOptions& options) {
+inline Bounds shared_x_domain(const ResolvedObservations& data, const CartesianChartOptions& options) {
     if (data.exact_bottom) return *data.exact_bottom;
     if (options.x_domain) {
         if (data.type != BottomAxisType::Numeric || options.x_domain->min > options.x_domain->max) {
@@ -414,7 +453,7 @@ inline Bounds shared_x_domain(const ResolvedObservations& data, const ChartOptio
     return padded(x, 0.02);
 }
 
-inline std::vector<AxisTick> shared_x_ticks(const ResolvedObservations& data, const ChartOptions& options,
+inline std::vector<AxisTick> shared_x_ticks(const ResolvedObservations& data, const CartesianChartOptions& options,
                                              const LinearScale& scale) {
     if (!options.x_tick_labels.empty()) {
         if (!data.exact_bottom) return options.x_tick_labels;
@@ -683,7 +722,7 @@ inline std::string register_cartesian_clip(SVG::SVG& root, Bounds x, Bounds y, s
     return "url(#" + id + ")";
 }
 
-inline Chart render_resolved_cartesian(const ResolvedObservations& data, ChartOptions options,
+inline Chart render_resolved_cartesian(const ResolvedObservations& data, CartesianChartOptions options,
                                        bool bars, BarLayout mode, bool horizontal, auto&& draw_bars) {
     const auto axes = plan_value_axes(data, options, bars, mode);
     // Reserve measured label gutters before deciding how many category labels fit.
@@ -850,7 +889,7 @@ inline Chart render_resolved_cartesian(const ResolvedObservations& data, ChartOp
     return Chart(std::move(root));
 }
 
-inline Chart render_cartesian(const std::vector<CartesianSeries>& input, ChartOptions options,
+inline Chart render_cartesian(const std::vector<CartesianSeries>& input, CartesianChartOptions options,
                               bool bars, BarLayout mode = BarLayout::Grouped,
                               BarOrientation orientation = BarOrientation::Vertical) {
     const auto horizontal = bars && orientation == BarOrientation::Horizontal;

@@ -123,7 +123,7 @@ private:
 
 struct SeriesStyle {
     std::string color;
-    detail::AxisSetting<YAxis> y_axis;
+    YAxis y_axis = YAxis::Left;
     std::optional<ValueAxis> value_axis{};
 };
 
@@ -153,6 +153,30 @@ struct DateBounds {
 enum class TickFormat { Auto, Number, Percent, Date, IsoDate };
 
 struct BottomAxisOptions {
+    BottomAxisType type = BottomAxisType::Auto;
+    std::string label;
+    std::vector<std::string> categories;
+    int ticks = 0;
+    std::optional<std::variant<Bounds, DateBounds>> domain;
+    TickFormat format = TickFormat::Auto;
+};
+
+struct ValueAxisOptions {
+    std::string label;
+    std::string color;
+    int ticks = 0;
+    TickMode tick_mode = TickMode::Auto;
+    std::optional<Bounds> domain;
+    TickFormat format = TickFormat::Auto;
+};
+
+struct CartesianAxes {
+    BottomAxisOptions bottom;
+    ValueAxisOptions left;
+    ValueAxisOptions right;
+};
+
+struct CartesianKeyAxisOptions {
     detail::AxisSetting<BottomAxisType> type;
     detail::AxisSetting<std::string> label;
     detail::AxisSetting<std::vector<std::string>> categories;
@@ -163,7 +187,7 @@ struct BottomAxisOptions {
     detail::AxisSetting<TickMode> tick_mode;
 };
 
-struct ValueAxisOptions {
+struct CartesianValueAxisOptions {
     detail::AxisSetting<std::string> label;
     detail::AxisSetting<std::string> color;
     detail::AxisSetting<int> ticks;
@@ -175,14 +199,14 @@ struct ValueAxisOptions {
     detail::AxisSetting<std::optional<std::variant<Bounds, DateBounds>>> key_domain;
 };
 
-struct CartesianAxes {
-    BottomAxisOptions bottom;
-    ValueAxisOptions left;
-    ValueAxisOptions right;
-    ValueAxisOptions top;
-    BottomAxisOptions key;
-    ValueAxisOptions value;
-    ValueAxisOptions secondary_value;
+struct CartesianAxisDeclarations {
+    CartesianKeyAxisOptions bottom;
+    CartesianValueAxisOptions left;
+    CartesianValueAxisOptions right;
+    CartesianValueAxisOptions top;
+    CartesianKeyAxisOptions key;
+    CartesianValueAxisOptions value;
+    CartesianValueAxisOptions secondary_value;
 };
 
 inline BottomAxisOptions date_axis(BottomAxisOptions axis = {}) {
@@ -221,6 +245,12 @@ struct ChartOptions : BaseChartOptions {
     std::optional<Bounds> x_domain;
     std::vector<AxisTick> x_tick_labels;
     CartesianAxes axes{};
+};
+
+// Opt in to presence-aware physical and role names. Use this axes member
+// for Cartesian declarations; the base provides the ordinary chart settings.
+struct CartesianChartOptions : ChartOptions {
+    CartesianAxisDeclarations axes{};
 };
 
 } // namespace svgplot

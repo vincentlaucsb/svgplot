@@ -340,7 +340,7 @@ double geometry_attr(const std::string& tag, std::string_view name) {
 } // namespace
 
 TEST_CASE("Horizontal shared bars extend left and right of zero with top-to-bottom hit regions") {
-    ChartOptions options;
+    CartesianChartOptions options;
     options.width = 420;
     options.height = 245;
     options.axes.left = {.label = "Implementation"};
@@ -372,7 +372,7 @@ TEST_CASE("Horizontal shared bars extend left and right of zero with top-to-bott
 }
 
 TEST_CASE("Horizontal legacy modes keep geometry and source ordering") {
-    ChartOptions options;
+    CartesianChartOptions options;
     options.axes.value.domain = Bounds{-10, 10};
     const auto simple = BarChart().orientation(BarOrientation::Horizontal)
         .bar("Loss", -4).bar("Gain", 2).render(options).str();
@@ -401,7 +401,7 @@ TEST_CASE("Horizontal legacy modes keep geometry and source ordering") {
 }
 
 TEST_CASE("Horizontal secondary bindings use the top scale and share compatible options") {
-    ChartOptions options;
+    CartesianChartOptions options;
     options.axes.top = {.label = "Percent"};
     options.axes.top.domain.emplace(0, 100);
     options.axes.secondary_value = {.label = "Percent", .format = TickFormat::Percent};
@@ -426,7 +426,7 @@ TEST_CASE("Axis aliases count explicitly assigned defaults and merge compatible 
     physical.axes.bottom.categories.push_back("Week 1");
     physical.axes.bottom.categories.push_back("Week 2");
     physical.axes.left = {.label = "Hours", .ticks = 3};
-    ChartOptions roles;
+    CartesianChartOptions roles;
     roles.axes.key = {.type = BottomAxisType::Category, .label = "Week", .categories = {"Week 1", "Week 2"}, .ticks = 2};
     roles.axes.bottom.label = "Week";
     ++roles.axes.value.ticks;
@@ -448,6 +448,76 @@ TEST_CASE("Axis aliases count explicitly assigned defaults and merge compatible 
     CHECK_THROWS_WITH(chart.render(roles), "Conflicting axis options bottom.categories and key.categories");
 
     CHECK_THROWS_WITH(BarChart().series("Work", {{"Today", 1}},
-        {.y_axis = YAxis::Left, .value_axis = ValueAxis::Secondary}).render(),
+        {.y_axis = YAxis::Right, .value_axis = ValueAxis::Primary}).render(),
         "Conflicting series options y_axis and value_axis");
+}
+
+TEST_CASE("C++ 2.0 Cartesian fields retain their original types and rendering entry points") {
+    static_assert(std::same_as<decltype(BottomAxisOptions::type), BottomAxisType>);
+    static_assert(std::same_as<decltype(BottomAxisOptions::label), std::string>);
+    static_assert(std::same_as<decltype(BottomAxisOptions::ticks), int>);
+    static_assert(std::same_as<decltype(BottomAxisOptions::categories), std::vector<std::string>>);
+    static_assert(std::same_as<decltype(BottomAxisOptions::domain), std::optional<std::variant<Bounds, DateBounds>>>);
+    static_assert(std::same_as<decltype(ValueAxisOptions::domain), std::optional<Bounds>>);
+    static_assert(std::same_as<decltype(ValueAxisOptions::ticks), int>);
+    static_assert(std::same_as<decltype(ValueAxisOptions::tick_mode), TickMode>);
+    static_assert(std::same_as<decltype(SeriesStyle::y_axis), YAxis>);
+
+    ChartOptions options;
+    options.axes.left = {.label = "Count", .ticks = 4};
+    int& ticks = options.axes.left.ticks;
+    ticks = std::max(ticks, 5);
+    SeriesStyle style{.color = "teal", .y_axis = YAxis::Left};
+    YAxis& y_axis = style.y_axis;
+    y_axis = YAxis::Right;
+    Chart (BarChart::*render_bar)(ChartOptions) const = &BarChart::render;
+    Chart (LineChart::*render_line_with_options)(ChartOptions) const = &LineChart::render;
+    const auto bar = BarChart().series("Data", {{"A", 4}}, style);
+    const auto line = LineChart().series("Data", {{"A", 4}});
+    CHECK((bar.*render_bar)(options).str().find("axis-right") != std::string::npos);
+    CHECK((line.*render_line_with_options)(options).str().find(">Count</text>") != std::string::npos);
+    CHECK(bar.render({}).str() == bar.render().str());
+    CHECK(line.render({}).str() == line.render().str());
+}
+
+TEST_CASE("Plain C++ ChartOptions keeps its physical side names with horizontal bars") {
+    ChartOptions options;
+    options.axes.left.label = "Rows";
+    options.axes.bottom = {.label = "Time", .domain = Bounds{0, 10}, .format = TickFormat::Percent};
+    const auto chart = BarChart().orientation(BarOrientation::Horizontal)
+        .series("Data", {{"A", 4}});
+    const auto svg = chart.render(options).str();
+    CHECK(svg.find(">Rows</text>") != std::string::npos);
+    CHECK(svg.find("Bottom axis: Time") != std::string::npos);
+    CHECK(svg.find(">10%</text>") != std::string::npos);
+    options.axes.right.label = "Invalid physical side";
+    CHECK_THROWS_WITH(chart.render(options), "Use top for the secondary axis of horizontal bars");
+}
+
+TEST_CASE("Explicit default-valued declarations still obey their axis role") {
+    CartesianChartOptions options;
+    auto chart = BarChart().orientation(BarOrientation::Horizontal).bar("A", 1);
+    SECTION("key color") { options.axes.key.color = ""; }
+    SECTION("physical key tick mode") { options.axes.left.tick_mode = TickMode::Auto; }
+    CHECK_THROWS_WITH(chart.render(options), "Key axes do not support color or tick_mode");
+}
+
+TEST_CASE("An empty category list is unsupported on the horizontal value axis") {
+    CartesianChartOptions options;
+    options.axes.bottom.categories = {};
+    auto chart = BarChart().orientation(BarOrientation::Horizontal).bar("A", 1);
+    CHECK_THROWS_WITH(chart.render(options), "Value axes do not support key axis properties");
+}
+
+TEST_CASE("Explicit legacy category order rejects duplicate input rows without collapsing them") {
+    CartesianChartOptions options;
+    options.axes.key.categories = {"A"};
+    const auto simple = BarChart().orientation(BarOrientation::Horizontal).bar("A", 1).bar("A", 2);
+    const auto stacked = BarChart().orientation(BarOrientation::Horizontal)
+        .stacked_bar("A", {{"X", 1}}).stacked_bar("A", {{"X", 2}});
+    for (const auto* bar : {&simple, &stacked}) {
+        CHECK(geometry_tags(bar->render().str(), "bar-category-region").size() == 2);
+        CHECK_THROWS_WITH(bar->render(options), "Duplicate legacy bar row for key category: A");
+    }
+    CHECK_THROWS_WITH(stacked.render_indexed_segments(options), "Duplicate legacy bar row for key category: A");
 }

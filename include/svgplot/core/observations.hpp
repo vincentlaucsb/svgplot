@@ -126,7 +126,7 @@ inline Bounds checked_domain(Bounds bounds) {
     return bounds;
 }
 
-inline std::optional<Bounds> bottom_domain(const BottomAxisOptions& options, BottomAxisType type) {
+inline std::optional<Bounds> bottom_domain(const auto& options, BottomAxisType type) {
     if (!options.domain) return std::nullopt;
     if (type == BottomAxisType::Numeric) {
         if (const auto* bounds = std::get_if<Bounds>(&*options.domain)) return checked_domain(*bounds);
@@ -141,7 +141,7 @@ inline std::optional<Bounds> bottom_domain(const BottomAxisOptions& options, Bot
 }
 
 inline BottomAxisType bottom_type(const std::vector<CartesianSeries>& series,
-                                  const BottomAxisOptions& bottom) {
+                                  const auto& bottom) {
     if (bottom.type != BottomAxisType::Auto) return bottom.type;
     if (!bottom.categories.empty()) return BottomAxisType::Category;
     if (bottom.domain) return std::holds_alternative<DateBounds>(*bottom.domain) ? BottomAxisType::Date : BottomAxisType::Numeric;
@@ -165,8 +165,7 @@ inline BottomAxisType bottom_type(const std::vector<CartesianSeries>& series,
 
 inline YAxis series_axis(const SeriesStyle& style) {
     if (!style.value_axis) return style.y_axis;
-    if (style.y_axis.specified() &&
-        (style.y_axis == YAxis::Right) != (*style.value_axis == ValueAxis::Secondary)) {
+    if (style.y_axis == YAxis::Right && *style.value_axis == ValueAxis::Primary) {
         throw std::invalid_argument("Conflicting series options y_axis and value_axis");
     }
     return *style.value_axis == ValueAxis::Secondary ? YAxis::Right : YAxis::Left;
@@ -187,7 +186,7 @@ struct ResolvedObservations {
 };
 
 inline std::vector<std::string> category_order(const std::vector<CartesianSeries>& series,
-                                               const BottomAxisOptions& bottom) {
+                                               const auto& bottom) {
     if (!bottom.categories.empty()) {
         const std::set<std::string> unique(bottom.categories.begin(), bottom.categories.end());
         if (unique.size() != bottom.categories.size()) throw std::invalid_argument("Bottom categories must be unique");
@@ -213,7 +212,7 @@ inline std::vector<std::string> category_order(const std::vector<CartesianSeries
 }
 
 inline ResolvedObservations resolve_observations(const std::vector<CartesianSeries>& input,
-                                                 const BottomAxisOptions& bottom, bool bars) {
+                                                 const auto& bottom, bool bars) {
     const auto type = bottom_type(input, bottom);
     if (!bottom.categories.empty() && type != BottomAxisType::Category) {
         throw std::invalid_argument("Explicit categories require a categorical bottom axis");

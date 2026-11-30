@@ -129,12 +129,13 @@ public:
     }
 
     [[nodiscard]] Chart render(ChartOptions options = {}) const {
-        if (!cartesian_.empty()) return detail::render_cartesian(cartesian_, std::move(options), true, layout_, orientation_);
+        if (!cartesian_.empty()) return detail::render_cartesian(
+            cartesian_, detail::cartesian_chart_options(std::move(options)), true, layout_, orientation_);
         if (bars_.empty() && groups_.empty() && stacks_.empty()) {
             throw std::invalid_argument("bar chart requires at least one bar");
         }
         if (orientation_ == BarOrientation::Horizontal || detail::has_shared_axes(options.axes)) {
-            return render_legacy_cartesian(std::move(options));
+            return render_legacy_cartesian(detail::cartesian_chart_options(std::move(options)));
         }
         if (!groups_.empty()) {
             return render_grouped(std::move(options));
@@ -198,16 +199,39 @@ public:
         return Chart(std::move(root));
     }
 
+    template <std::same_as<CartesianChartOptions> Options>
+    [[nodiscard]] Chart render(Options options) const {
+        if (!cartesian_.empty()) return detail::render_cartesian(cartesian_, std::move(options), true, layout_, orientation_);
+        if (bars_.empty() && groups_.empty() && stacks_.empty()) {
+            throw std::invalid_argument("bar chart requires at least one bar");
+        }
+        if (orientation_ == BarOrientation::Horizontal || detail::has_shared_axes(options.axes)) {
+            return render_legacy_cartesian(std::move(options));
+        }
+        return render(static_cast<ChartOptions&&>(options));
+    }
+
     // Source indices in SVG rectangle order, counting input segments row by row.
     // Grouped bars may reorder by series label; zero segments have no rectangle.
     [[nodiscard]] std::pair<Chart, std::vector<std::size_t>> render_indexed_segments(ChartOptions options = {}) const {
         std::vector<std::size_t> indices;
         if (groups_.empty() && stacks_.empty()) throw std::invalid_argument("segmented chart requires at least one category");
         auto chart = orientation_ == BarOrientation::Horizontal || detail::has_shared_axes(options.axes)
-            ? render_legacy_cartesian(std::move(options), &indices)
+            ? render_legacy_cartesian(detail::cartesian_chart_options(std::move(options)), &indices)
             : groups_.empty() ? render_stacked(std::move(options), &indices)
                               : render_grouped(std::move(options), &indices);
         return {std::move(chart), std::move(indices)};
+    }
+
+    template <std::same_as<CartesianChartOptions> Options>
+    [[nodiscard]] std::pair<Chart, std::vector<std::size_t>> render_indexed_segments(Options options) const {
+        if (groups_.empty() && stacks_.empty()) throw std::invalid_argument("segmented chart requires at least one category");
+        if (orientation_ == BarOrientation::Horizontal || detail::has_shared_axes(options.axes)) {
+            std::vector<std::size_t> indices;
+            auto chart = render_legacy_cartesian(std::move(options), &indices);
+            return {std::move(chart), std::move(indices)};
+        }
+        return render_indexed_segments(static_cast<ChartOptions&&>(options));
     }
 
 private:
@@ -326,7 +350,7 @@ private:
         std::size_t source_index;
     };
 
-    [[nodiscard]] Chart render_legacy_cartesian(ChartOptions options, std::vector<std::size_t>* indices = nullptr) const {
+    [[nodiscard]] Chart render_legacy_cartesian(CartesianChartOptions options, std::vector<std::size_t>* indices = nullptr) const {
         const bool horizontal = orientation_ == BarOrientation::Horizontal;
         options.axes = detail::resolve_cartesian_axes(std::move(options.axes), horizontal);
         if (options.axes.bottom.ticks < 0 || options.x_ticks < 1) {
@@ -363,12 +387,16 @@ private:
         detail::ResolvedObservations data{BottomAxisType::Category, categories, categories};
         std::vector<std::vector<LegacyMark>> marks(categories.size());
         auto& primary = data.series.emplace_back(detail::ResolvedSeries{{}, YAxis::Left}).series;
+        std::set<std::string_view> seen_rows;
         std::size_t offset = 0;
         for (std::size_t i = 0; i < labels.size(); ++i) {
             std::size_t category = i;
             if (explicit_categories) {
                 const auto position = category_slots.find(labels[i]);
                 if (position == category_slots.end()) throw std::invalid_argument("Unknown key category: " + labels[i]);
+                if (!seen_rows.insert(labels[i]).second) {
+                    throw std::invalid_argument("Duplicate legacy bar row for key category: " + labels[i]);
+                }
                 category = position->second;
             }
             if (!segmented) {
