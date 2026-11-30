@@ -129,3 +129,14 @@ for (const chart of charts) {
     await expect(svg).toHaveScreenshot(`${chart.name}.png`);
   });
 }
+
+test("horizontal grouped export sizes at phone width", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 650 });
+  const chart = path.join(process.cwd(), "docs/public/server-benchmarks/10000-size.svg");
+  await page.goto(pathToFileURL(chart).href);
+  const svg = page.locator("svg").first();
+  await svg.evaluate(node => { node.style.width = "100%"; node.style.height = "auto"; });
+  await expect(svg.locator(".bar-label")).toHaveText(["svgplot-wasm", "ECharts SSR", "D3 + Chromium", "Pygal (CPython)"]);
+  await expect(svg.locator("rect.bar")).toHaveCount(8);
+  await expect(svg).toHaveScreenshot("horizontal-grouped-mobile.png");
+});
