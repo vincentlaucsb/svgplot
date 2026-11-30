@@ -145,10 +145,10 @@ jobs:
         run: ctest --test-dir out/build/coverage --output-on-failure
 
       - name: Capture coverage report
-        run: |
-          lcov --capture --directory out/build/coverage --output-file coverage.raw.info
-          lcov --extract coverage.raw.info "${{ github.workspace }}/include/svgplot/*" --output-file coverage.info
-          rm coverage.raw.info
+        run: >-
+          lcov --capture --directory out/build/coverage
+          --include "${{ github.workspace }}/include/svgplot/*"
+          --output-file coverage.info
 
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v5

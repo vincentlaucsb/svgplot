@@ -66,6 +66,19 @@ test("server export results and the ECharts example match the measured sources",
     expect(response.ok()).toBe(true);
     const recorded = await response.json();
     expect(recorded.samples).toHaveLength(315);
+    for (const [engine, name] of Object.entries({ svgplot: "svgplot-wasm", echarts: "ECharts SSR", d3: "D3 + Chromium" })) {
+        for (const size of [100, 1000, 10000]) {
+            const samples = recorded.samples.filter(sample => sample.engine === engine && sample.size === size);
+            expect(samples).toHaveLength(35);
+            expect(samples.every(sample => sample.gzipBytes > 0 && sample.gzipBytes < sample.bytes)).toBe(true);
+            const row = table.getByRole("row").filter({ has: page.getByRole("rowheader", { name, exact: true }) })
+                .filter({ has: page.getByRole("cell", { name: size.toLocaleString("en-US"), exact: true }) });
+            for (const [key, column] of [["bytes", 3], ["gzipBytes", 4]] as const) {
+                const sorted = samples.map(sample => sample[key]).sort((a, b) => a - b);
+                await expect(row.getByRole("cell").nth(column)).toHaveText(sorted[17].toLocaleString("en-US"));
+            }
+        }
+    }
     const source = await readFile(new URL("../../wasm/bench/ssr/echarts.mjs", import.meta.url), "utf8");
     const displayed = await page.locator("pre code").filter({ hasText: "chart.renderToSVGString()" }).textContent();
     expect(displayed?.trim()).toBe(source.replaceAll("\r\n", "\n").trim());

@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { readFile, writeFile } from "node:fs/promises";
 import { cpus } from "node:os";
+import { gzipSync } from "node:zlib";
 import { chromium } from "@playwright/test";
 
 const engines = ["svgplot", "echarts", "d3"];
@@ -63,7 +64,9 @@ async function measure(engine, size, round) {
             const svg = await render(worker, points);
             const ms = performance.now() - begin;
             verify(svg, engine, size);
-            samples.push({ engine, size, round, request, ms, bytes: Buffer.byteLength(svg) });
+            const bytes = Buffer.from(svg, "utf8");
+            const gzipBytes = gzipSync(bytes, { level: 6 }).length;
+            samples.push({ engine, size, round, request, ms, bytes: bytes.length, gzipBytes });
         }
     } finally {
         if (worker.connected) worker.disconnect();
