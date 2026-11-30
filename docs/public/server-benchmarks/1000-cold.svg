@@ -1,7 +1,7 @@
 <svg aria-description="Bottom axis: Milliseconds" aria-label="One-shot export" role="img" viewBox="-8.0 -57.6 451.5 218.4" xmlns="http://www.w3.org/2000/svg" data-svgplot="svgplot-4">
 	<style type="text/css">@scope ([data-svgplot="svgplot-4"]) {
 
-		
+
 			.bar {
 				fill: var(--svgplot-color);
 			}
@@ -36,18 +36,18 @@
 					--svgplot-text: #f9fafb;
 				}
 			}
-		
-	
+
+
 }</style>
 	<g>
 		<svg height="152.8" viewBox="-32.7 53.4 435.5 152.8" width="435.5" x="0" y="0">
 			<style type="text/css">@scope ([data-svgplot="svgplot-4"]) {
 
-				
+
 					:scope {
 					}
-				
-			
+
+
 }</style>
 			<line class="axis-line" stroke="var(--svgplot-axis)" stroke-width="1.2" x1="72.0" x2="72.0" y1="54.0" y2="164.0"/>
 			<g class="value-axis axis-bottom svgplot-color-0">
@@ -70,17 +70,17 @@
 			<text class="bar-label" font-size="11" text-anchor="end" x="63.0" y="99.2">ECharts SSR</text>
 			<text class="bar-label" font-size="11" text-anchor="end" x="63.0" y="126.8">D3 + Chromium</text>
 			<text class="bar-label" font-size="11" text-anchor="end" x="63.0" y="154.2">Pygal (CPython)</text>
-			<rect class="bar bar-grouped bar-bottom svgplot-color-0" data-category-index="0" data-series-index="0" height="19.8" width="36.5" x="72.0" y="57.9">
-				<title>svgplot-wasm: One-shot 68.45519999999988</title>
+			<rect class="bar bar-grouped bar-bottom svgplot-color-0" data-category-index="0" data-series-index="0" height="19.8" width="35.4" x="72.0" y="57.9">
+				<title>svgplot-wasm: One-shot 66.37800000000425</title>
 			</rect>
-			<rect class="bar bar-grouped bar-bottom svgplot-color-0" data-category-index="1" data-series-index="0" height="19.8" width="297.5" x="72.0" y="85.3">
-				<title>ECharts SSR: One-shot 557.7425000000003</title>
+			<rect class="bar bar-grouped bar-bottom svgplot-color-0" data-category-index="1" data-series-index="0" height="19.8" width="292.7" x="72.0" y="85.3">
+				<title>ECharts SSR: One-shot 548.8581999999951</title>
 			</rect>
-			<rect class="bar bar-grouped bar-bottom svgplot-color-0" data-category-index="2" data-series-index="0" height="19.8" width="251.5" x="72.0" y="112.8">
-				<title>D3 + Chromium: One-shot 471.5125000000007</title>
+			<rect class="bar bar-grouped bar-bottom svgplot-color-0" data-category-index="2" data-series-index="0" height="19.8" width="244.7" x="72.0" y="112.8">
+				<title>D3 + Chromium: One-shot 458.78689999999915</title>
 			</rect>
-			<rect class="bar bar-grouped bar-bottom svgplot-color-0" data-category-index="3" data-series-index="0" height="19.8" width="123.3" x="72.0" y="140.3">
-				<title>Pygal (CPython): One-shot 231.24739999999292</title>
+			<rect class="bar bar-grouped bar-bottom svgplot-color-0" data-category-index="3" data-series-index="0" height="19.8" width="118.8" x="72.0" y="140.3">
+				<title>Pygal (CPython): One-shot 222.761599999998</title>
 			</rect>
 			<rect aria-hidden="true" class="bar-category-region" data-category-index="0" data-category-key="svgplot-wasm" fill="none" height="27.5" pointer-events="none" width="320.0" x="72.0" y="54.0"/>
 			<rect aria-hidden="true" class="bar-category-region" data-category-index="1" data-category-key="ECharts SSR" fill="none" height="27.5" pointer-events="none" width="320.0" x="72.0" y="81.5"/>

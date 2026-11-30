@@ -84,6 +84,13 @@ positive values to the right.
 | `value` | Left | Bottom |
 | `secondaryValue` (C++ `secondary_value`) | Right | Top |
 
+C++ callers can keep using `ChartOptions` with physical side names.
+Use `CartesianChartOptions` to mix physical sides and axis roles. It records
+which settings you supplied, including an explicit default. For a date key,
+set `options.axes.key.type = svgplot::BottomAxisType::Date`. If you store
+a pointer to an overloaded C++ render function, specify its signature. For
+example, `svgplot::Chart (svgplot::BarChart::*draw)(svgplot::ChartOptions) const = &svgplot::BarChart::render;` selects the original overload.
+
 Use a side when a label belongs at a particular edge. Use a role when it
 should follow the data as the chart changes orientation. In this example,
 `bottom.ticks` and `value.label` configure the same horizontal scale.
@@ -111,6 +118,6 @@ selectors explicitly set the same property, their values must agree.
 For example, `bottom.ticks = 4` and `value.ticks = 5` produce an error on a
 horizontal chart. On a vertical chart those settings belong to different axes.
 Assign a series to the secondary scale with `valueAxis: "secondary"`
-or `SeriesStyle{.value_axis = ValueAxis::Secondary}`.
+or `svgplot::CartesianSeriesStyle{.value_axis = svgplot::ValueAxis::Secondary}`.
 
 [Compare server-side SVG renderers](./performance#server-side-svg-export)

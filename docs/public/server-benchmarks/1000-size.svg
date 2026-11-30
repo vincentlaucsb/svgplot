@@ -1,7 +1,7 @@
 <svg aria-description="Bottom axis: Kilobytes" aria-label="SVG size" role="img" viewBox="-8.0 -57.6 451.5 297.2" xmlns="http://www.w3.org/2000/svg" data-svgplot="svgplot-6">
 	<style type="text/css">@scope ([data-svgplot="svgplot-6"]) {
 
-		
+
 			.bar {
 				fill: var(--svgplot-color);
 			}
@@ -48,18 +48,18 @@
 					--svgplot-text: #f9fafb;
 				}
 			}
-		
-	
+
+
 }</style>
 	<g>
 		<svg height="202.8" viewBox="-32.7 53.4 435.5 202.8" width="435.5" x="0" y="0">
 			<style type="text/css">@scope ([data-svgplot="svgplot-6"]) {
 
-				
+
 					:scope {
 					}
-				
-			
+
+
 }</style>
 			<line class="axis-line" stroke="var(--svgplot-axis)" stroke-width="1.2" x1="72.0" x2="72.0" y1="54.0" y2="214.0"/>
 			<g class="value-axis axis-bottom svgplot-color-0">

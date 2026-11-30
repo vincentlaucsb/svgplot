@@ -47,7 +47,7 @@ try {
                 series: chart.series,
             });
             assert.equal((svg.match(/class="bar-category-region"/g) ?? []).length, rows.length);
-            await writeFile(new URL(`${size}-${chart.id}.svg`, output), svg + "\n");
+            await writeFile(new URL(`${size}-${chart.id}.svg`, output), svg.replace(/^[ \t]+$/gm, "") + "\n");
         }
     }
 } finally {

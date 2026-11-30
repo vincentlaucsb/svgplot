@@ -1,7 +1,7 @@
 <svg aria-description="Bottom axis: Milliseconds" aria-label="Warm request" role="img" viewBox="-8.0 -57.6 448.0 218.4" xmlns="http://www.w3.org/2000/svg" data-svgplot="svgplot-5">
 	<style type="text/css">@scope ([data-svgplot="svgplot-5"]) {
 
-		
+
 			.bar {
 				fill: var(--svgplot-color);
 			}
@@ -36,18 +36,18 @@
 					--svgplot-text: #f9fafb;
 				}
 			}
-		
-	
+
+
 }</style>
 	<g>
 		<svg height="152.8" viewBox="-32.7 53.4 432.0 152.8" width="432.0" x="0" y="0">
 			<style type="text/css">@scope ([data-svgplot="svgplot-5"]) {
 
-				
+
 					:scope {
 					}
-				
-			
+
+
 }</style>
 			<line class="axis-line" stroke="var(--svgplot-axis)" stroke-width="1.2" x1="72.0" x2="72.0" y1="54.0" y2="164.0"/>
 			<g class="value-axis axis-bottom svgplot-color-0">
@@ -70,17 +70,17 @@
 			<text class="bar-label" font-size="11" text-anchor="end" x="63.0" y="99.2">ECharts SSR</text>
 			<text class="bar-label" font-size="11" text-anchor="end" x="63.0" y="126.8">D3 + Chromium</text>
 			<text class="bar-label" font-size="11" text-anchor="end" x="63.0" y="154.2">Pygal (CPython)</text>
-			<rect class="bar bar-grouped bar-bottom svgplot-color-0" data-category-index="0" data-series-index="0" height="19.8" width="24.9" x="72.0" y="57.9">
-				<title>svgplot-wasm: Warm 4.663199999999051</title>
+			<rect class="bar bar-grouped bar-bottom svgplot-color-0" data-category-index="0" data-series-index="0" height="19.8" width="22.4" x="72.0" y="57.9">
+				<title>svgplot-wasm: Warm 4.2013500000011845</title>
 			</rect>
-			<rect class="bar bar-grouped bar-bottom svgplot-color-0" data-category-index="1" data-series-index="0" height="19.8" width="83.9" x="72.0" y="85.3">
-				<title>ECharts SSR: Warm 15.731700000000274</title>
+			<rect class="bar bar-grouped bar-bottom svgplot-color-0" data-category-index="1" data-series-index="0" height="19.8" width="84.0" x="72.0" y="85.3">
+				<title>ECharts SSR: Warm 15.74500000000171</title>
 			</rect>
-			<rect class="bar bar-grouped bar-bottom svgplot-color-0" data-category-index="2" data-series-index="0" height="19.8" width="110.6" x="72.0" y="112.8">
-				<title>D3 + Chromium: Warm 20.731149999999616</title>
+			<rect class="bar bar-grouped bar-bottom svgplot-color-0" data-category-index="2" data-series-index="0" height="19.8" width="117.0" x="72.0" y="112.8">
+				<title>D3 + Chromium: Warm 21.94025000000147</title>
 			</rect>
-			<rect class="bar bar-grouped bar-bottom svgplot-color-0" data-category-index="3" data-series-index="0" height="19.8" width="288.6" x="72.0" y="140.3">
-				<title>Pygal (CPython): Warm 54.10989999999583</title>
+			<rect class="bar bar-grouped bar-bottom svgplot-color-0" data-category-index="3" data-series-index="0" height="19.8" width="291.3" x="72.0" y="140.3">
+				<title>Pygal (CPython): Warm 54.62090000000171</title>
 			</rect>
 			<rect aria-hidden="true" class="bar-category-region" data-category-index="0" data-category-key="svgplot-wasm" fill="none" height="27.5" pointer-events="none" width="320.0" x="72.0" y="54.0"/>
 			<rect aria-hidden="true" class="bar-category-region" data-category-index="1" data-category-key="ECharts SSR" fill="none" height="27.5" pointer-events="none" width="320.0" x="72.0" y="81.5"/>
