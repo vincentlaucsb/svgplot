@@ -1,5 +1,5 @@
 import createEngine from "./line-engine.mjs";
-import type { AxisOptions, Bar, BarChartOptions, HeatmapOptions, LineBand, LineChartOptions, LineData, MultiLineOptions } from "./chart-types.js";
+import type { AxisOptions, Bar, BarChartOptions, BottomAxisOptions, CartesianSeries, HeatmapOptions, LineBand, LineChartOptions, LineData, MultiLineOptions } from "./chart-types.js";
 export type * from "./chart-types.js";
 type Engine = Awaited<ReturnType<typeof createEngine>>;
 
@@ -26,9 +26,10 @@ interface ChartState {
     svg?: SVGSVGElement;
     line?: { key: string; mounted: MountedLine };
     multiLine?: { key: string; frame: number[]; lines: Map<string, SeriesNodes>; single: boolean };
+    cartesian?: { kind: "line" | "bar"; nodes: Map<string, SVGElement> };
     bars?: {
         key: string;
-        frame: { maximum: number; integer: boolean };
+        frame: { minimum: number; maximum: number; integer: boolean };
         rects: SVGRectElement[];
         labels: string[];
         colors: (string | undefined)[];
@@ -74,6 +75,29 @@ function packBand(band: LineBand) {
         ranges[2 * i + 1] = pair[1];
     }
     return { ...band, ranges };
+}
+
+export function dateAxis(options: Omit<BottomAxisOptions, "type" | "categories"> = {}): BottomAxisOptions {
+    return { ...options, type: "date" };
+}
+
+export function formatDate(value: string): string {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) throw new RangeError("Expected a date in YYYY-MM-DD format");
+    const date = new Date(value + "T00:00:00Z");
+    if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
+        throw new RangeError("Invalid calendar date");
+    }
+    return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(date);
+}
+
+function usesSharedSeries(options: MultiLineOptions) {
+    return options.axes !== undefined || options.series.some(({ yAxis, data }) =>
+        (yAxis !== undefined && yAxis !== "left") || (Array.isArray(data) &&
+            data.some(point => typeof (Array.isArray(point) ? point[0] : point?.x) === "string")));
+}
+
+function usesMappedSeries(options: MultiLineOptions) {
+    return options.series.some(({ data }) => !(data instanceof Float64Array) && !Array.isArray(data));
 }
 
 function chartHost(target: string | HTMLElement) {
@@ -123,9 +147,27 @@ export async function lineChart(target: string | HTMLElement, options: LineChart
     const state = stateFor(host);
     if ("series" in options) {
         if ("data" in options) throw new TypeError("Choose either data or series");
+        const mapped = usesMappedSeries(options);
+        const shared = usesSharedSeries(options);
+        if (shared || mapped) {
+            const series = options.series.map(item => ({ ...item, bands: item.bands?.map(packBand) }));
+            if (mapped && !shared) {
+                const numeric = engine.normalizeNumericSeries(series);
+                if (numeric) {
+                    return updateMultiLine(engine, host, state, { ...options, series: series.map((item, index) =>
+                        ({ ...item, data: numeric[index] })) });
+                }
+            }
+            return installCartesian(host, state, "line", series, engine.renderSeriesChart("line", { ...options, series }));
+        }
         return updateMultiLine(engine, host, state, options);
     }
-    if (options.bands !== undefined || state.multiLine?.single) {
+    if (options.axes !== undefined) {
+        const { data, bands, ...rest } = options;
+        const series = [{ label: "", data, bands: bands?.map(packBand) }];
+        return installCartesian(host, state, "line", series, engine.renderSeriesChart("line", { ...rest, series }));
+    }
+    if (options.bands !== undefined || state.multiLine?.single || state.cartesian?.kind === "line") {
         const { data, bands, ...axes } = options;
         return updateMultiLine(engine, host, state, { ...axes, series: [{ label: "", data, bands }] }, true);
     }
@@ -141,6 +183,7 @@ export async function lineChart(target: string | HTMLElement, options: LineChart
     const mounted = mountLine(engine, host, coordinates, axes, state);
     state.bars = undefined;
     state.multiLine = undefined;
+    state.cartesian = undefined;
     state.line = { key, mounted };
     return mounted.svg;
 }
@@ -148,7 +191,8 @@ export async function lineChart(target: string | HTMLElement, options: LineChart
 function updateMultiLine(engine: Engine, host: HTMLElement, state: ChartState, options: MultiLineOptions, single = false) {
     const { series: input, ...axes } = options;
     const series = input.map(item => {
-        const data = packPoints(item.data);
+        // The shared options path handles strings and mappings before this packed numeric fast path.
+        const data = packPoints(item.data as LineData);
         if (data.length) validate(data);
         return { ...item, data, bands: item.bands?.map(packBand) };
     });
@@ -196,6 +240,7 @@ function updateMultiLine(engine: Engine, host: HTMLElement, state: ChartState, o
             path: paths[lines.size], markers: markers.slice(offset, end), bands: new Map(),
         };
         const old = previous?.lines.get(id) ??
+            (state.svg?.parentNode === host ? previousCartesianLine(state.cartesian, id) : undefined) ??
             (previousSingle ? { ...previousSingle, bands: new Map<string, SVGGElement>() } : undefined);
         const bandOccurrences = new Map<string, number>();
         for (const [index, band] of (item.bands ?? []).entries()) {
@@ -228,12 +273,16 @@ function updateMultiLine(engine: Engine, host: HTMLElement, state: ChartState, o
     const svg = installSvg(host, fresh, state);
     state.line = undefined;
     state.bars = undefined;
+    state.cartesian = undefined;
     state.multiLine = { key, frame: patch.frame, lines, single };
     return svg;
 }
 
 function reuseElement<T extends SVGElement>(old: T, fresh: T): T {
     for (const attr of fresh.attributes) setChanged(old, attr.name, attr.value);
+    for (const attr of ["data-series-index", "data-point-index", "data-band-index", "clip-path"]) {
+        if (!fresh.hasAttribute(attr)) old.removeAttribute(attr);
+    }
     fresh.replaceWith(old);
     return old;
 }
@@ -260,6 +309,10 @@ export async function barChart(target: string | HTMLElement, options: BarChartOp
     const host = chartHost(target);
     const engine = await engineForCharts();
     const state = stateFor(host);
+    if ("series" in options) {
+        if ("data" in options) throw new TypeError("Choose either data or series");
+        return installCartesian(host, state, "bar", options.series, engine.renderSeriesChart("bar", options));
+    }
     const { title, xLabel, yLabel, width, height, yTicks, yTickMode, legend } = options;
     if (!Array.isArray(options.data)) throw new TypeError("Bar data must be an array");
     const key = JSON.stringify([options.mode ?? "simple", title, xLabel, yLabel, width, height, yTicks, yTickMode, legend]);
@@ -292,7 +345,7 @@ export async function barChart(target: string | HTMLElement, options: BarChartOp
         values[i] = item.value;
         if (sameLayout && previous) {
             sameLayout = previous.labels[i] === item.label && previous.colors[i] === item.color &&
-                (!ends || (previous.values[i] > 0) === (item.value > 0));
+                (!ends || (previous.values[i] !== 0) === (item.value !== 0));
         }
     }
     const update = engine.barUpdate(options, values, sameLayout ? previous?.frame : undefined, ends);
@@ -324,6 +377,7 @@ export async function barChart(target: string | HTMLElement, options: BarChartOp
     const svg = installSvg(host, fresh, state);
     state.line = undefined;
     state.multiLine = undefined;
+    state.cartesian = undefined;
     state.bars = { key, frame: update.frame, rects, rectKeys, indices, ends, rowLabels, values,
         labels: items.map(bar => bar.label), colors: items.map(bar => bar.color) };
     return svg;
@@ -347,7 +401,7 @@ function validate(coordinates: Float64Array) {
 function parseSvg(host: HTMLElement, markup: string, scope?: string) {
     const template = host.ownerDocument.createElement("template");
     // Native definition IDs are document-local. Qualify them when embedding multiple charts.
-    template.innerHTML = scope ? markup.replace(/(\bid="|\bhref="#|\bfill="url\(#)(svgplot-[\w-]+)/g, `$1${scope}-$2`) : markup;
+    template.innerHTML = scope ? markup.replace(/(\bid="|\bhref="#|\b(?:fill|clip-path)="url\(#)(svgplot-[\w-]+)/g, `$1${scope}-$2`) : markup;
     const svg = template.content.firstElementChild as SVGSVGElement;
     if (scope) {
         svg.setAttribute("data-svgplot", scope);
@@ -362,6 +416,9 @@ function installSvg(host: HTMLElement, fresh: SVGSVGElement, state?: ChartState)
     const previous = state?.svg;
     if (previous?.parentNode === host) {
         for (const name of ["viewBox", "aria-label"]) setChanged(previous, name, fresh.getAttribute(name)!);
+        const description = fresh.getAttribute("aria-description");
+        if (description === null) previous.removeAttribute("aria-description");
+        else setChanged(previous, "aria-description", description);
         previous.replaceChildren(...Array.from(fresh.childNodes));
         return previous;
     }
@@ -375,6 +432,115 @@ function installFullChart(host: HTMLElement, state: ChartState, markup: string) 
     state.line = undefined;
     state.bars = undefined;
     state.multiLine = undefined;
+    state.cartesian = undefined;
+    return svg;
+}
+
+function previousCartesianLine(state: ChartState["cartesian"], id: string): SeriesNodes | undefined {
+    if (state?.kind !== "line") return undefined;
+    const path = state.nodes.get(JSON.stringify([id, "path"])) as SVGPathElement | undefined;
+    if (!path) return undefined;
+    const markers: SVGUseElement[] = [];
+    const bands = new Map<string, SVGGElement>();
+    for (const [key, node] of state.nodes) {
+        if (key.startsWith("axis-")) continue;
+        const [keyId, kind, index] = JSON.parse(key);
+        if (keyId !== id) continue;
+        if (kind === "point") markers[index] = node as SVGUseElement;
+        if (kind === "band") bands.set(index, node as SVGGElement);
+    }
+    return { path, markers, bands };
+}
+
+function installCartesian(host: HTMLElement, state: ChartState, kind: "line" | "bar",
+    series: readonly (CartesianSeries & { bands?: readonly LineBand[] })[], markup: string) {
+    const fresh = parseSvg(host, markup, state.scope);
+    const attached = state.svg?.parentNode === host;
+    const previous = attached && state.cartesian?.kind === kind ? state.cartesian.nodes : undefined;
+    const identities = new Map<string, number>();
+    const seriesKeys = series.map((item, index) => {
+        const occurrence = identities.get(item.label) ?? 0;
+        identities.set(item.label, occurrence + 1);
+        return JSON.stringify(item.label ? [item.label, occurrence] : [index]);
+    });
+    const bandKeys = series.map(item => {
+        const seen = new Map<string, number>();
+        return item.bands?.map((band, index) => {
+            const occurrence = seen.get(band.label) ?? 0;
+            seen.set(band.label, occurrence + 1);
+            return JSON.stringify(band.label ? [band.label, occurrence] : [index]);
+        });
+    });
+    const priorLines = attached && kind === "line" ? state.multiLine?.lines : undefined;
+    const priorSingle = attached && kind === "line" && series.length === 1 && !series[0].label && state.line
+        ? lineElements(state.line.mounted.svg) : undefined;
+    const regions = fresh.querySelectorAll<SVGElement>(".bar-category-region");
+    const categoryKeys = Array.from(regions, region => region.getAttribute("data-category-key"));
+    const nodes = new Map<string, SVGElement>();
+    function retain(key: string, next: SVGElement, compatible?: SVGElement) {
+        const old = previous?.get(key) ?? compatible;
+        if (old && old.outerHTML === next.outerHTML) {
+            next.replaceWith(old);
+            nodes.set(key, old);
+        } else if (old) {
+            // Keep marks and hit targets live across value updates. Their geometry
+            // and any tooltip text come from the same native render.
+            if (old.matches(".bar-category-region")) {
+                for (const name of ["x", "y", "width", "height", "data-category-index"]) {
+                    setChanged(old, name, next.getAttribute(name)!);
+                }
+                next.replaceWith(old);
+                nodes.set(key, old);
+            } else {
+                if (old.matches(".line-band")) {
+                    const retained = Array.from(old.children);
+                    for (const [index, path] of Array.from(next.children).entries()) {
+                        const prior = retained[index];
+                        if (prior) reuseElement(prior as SVGElement, path as SVGElement);
+                    }
+                }
+                old.replaceChildren(...next.childNodes);
+                nodes.set(key, reuseElement(old, next));
+            }
+        } else {
+            nodes.set(key, next);
+        }
+    }
+    for (const region of regions) retain(JSON.stringify(["category", region.getAttribute("data-category-key")]), region);
+    for (const node of fresh.querySelectorAll<SVGElement>("[data-series-index]")) {
+        const seriesIndex = Number(node.getAttribute("data-series-index"));
+        const category = node.getAttribute("data-category-index");
+        const band = node.getAttribute("data-band-index");
+        const point = node.getAttribute("data-point-index");
+        const id = seriesKeys[seriesIndex];
+        const old = priorLines?.get(id);
+        if (category !== null) {
+            retain(JSON.stringify([id, "bar", categoryKeys[Number(category)]]), node);
+        } else if (band !== null) {
+            const bandId = bandKeys[seriesIndex]?.[Number(band)]!;
+            retain(JSON.stringify([id, "band", bandId]), node, old?.bands.get(bandId));
+        } else if (point !== null) {
+            const index = Number(point);
+            retain(JSON.stringify([id, "point", index]), node, old?.markers[index] ?? priorSingle?.markers[index]);
+        } else {
+            retain(JSON.stringify([id, "path"]), node, old?.path ?? priorSingle?.path);
+        }
+    }
+    for (const axis of fresh.querySelectorAll<SVGElement>(".value-axis")) {
+        const key = axis.classList.contains("axis-right") ? "axis-right" : "axis-left";
+        const old = previous?.get(key);
+        if (old?.outerHTML === axis.outerHTML) {
+            axis.replaceWith(old);
+            nodes.set(key, old);
+        } else {
+            nodes.set(key, axis);
+        }
+    }
+    const svg = installSvg(host, fresh, state);
+    state.line = undefined;
+    state.bars = undefined;
+    state.multiLine = undefined;
+    state.cartesian = { kind, nodes };
     return svg;
 }
 

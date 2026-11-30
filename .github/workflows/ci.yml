@@ -40,6 +40,13 @@ jobs:
       - name: Run C++ unit tests
         run: ctest --test-dir out/build/x64-Release -C Release --output-on-failure
 
+      - name: Compile the shared series example
+        run: |
+          cmake -S docs/examples -B out/cartesian-example -A x64
+          cmake --build out/cartesian-example --config Release --target cartesian-series
+          out/cartesian-example/Release/cartesian-series.exe out/cartesian-example
+          cmake -E compare_files --ignore-eol out/cartesian-example/weekly-bars.svg tests/fixtures/dual_axis_weekly_bars.svg
+
       - name: Check out single_header
         uses: actions/checkout@v4
         with:
@@ -138,10 +145,10 @@ jobs:
         run: ctest --test-dir out/build/coverage --output-on-failure
 
       - name: Capture coverage report
-        run: |
-          lcov --capture --directory out/build/coverage --output-file coverage.raw.info
-          lcov --extract coverage.raw.info "${{ github.workspace }}/include/svgplot/*" --output-file coverage.info
-          rm coverage.raw.info
+        run: >-
+          lcov --capture --directory out/build/coverage
+          --include "${{ github.workspace }}/include/svgplot/*"
+          --output-file coverage.info
 
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@v5

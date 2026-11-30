@@ -11,7 +11,7 @@ for (const name of ["trial.mjs", "verify-update.mjs"]) {
 }
 const browser = await chromium.launch();
 try {
-    const page = await browser.newPage();
+    const page = await browser.newPage({ timezoneId: "America/Phoenix" });
     await page.route("http://svgplot.test/**", route => {
         const { pathname } = new URL(route.request().url());
         if (pathname === "/") return route.fulfill({ contentType: "text/html", body: "<!doctype html><main></main><aside></aside>" });
@@ -58,6 +58,160 @@ try {
         check(firstColor === "rgb(85, 102, 119)" && getComputedStyle(svg.querySelector("rect.bar")).fill === firstColor, "Styles leaked between charts");
         // Compare value-only updates and native layout fallbacks with an independent fresh mount.
         const barHost = document.createElement("div");
+        {
+            const { dateAxis, formatDate } = await import("/charts.js");
+            check(new Date("2026-11-23").getDate() === 22 && formatDate("2026-11-23") === "Nov 23",
+                "The compact calendar formatter used the browser's local date");
+            let badDate = false;
+            try { formatDate("2025-02-29"); } catch { badDate = true; }
+            check(badDate, "Invalid calendar date accepted");
+            const dualHost = document.body.appendChild(document.createElement("div"));
+            const dualLines = document.body.appendChild(document.createElement("div"));
+            const weeks = {
+                width: 330, height: 300,
+                axes: {
+                    bottom: dateAxis({ label: "Week starting" }),
+                    left: { label: "Reps", ticks: 4, tickMode: "integer" },
+                    right: { label: "Weight", ticks: 5 },
+                },
+                series: [
+                    { label: "Reps", data: { "2026-11-02": 40, "2026-11-09": 0, "2026-11-23": 80 } },
+                    { label: "Weight", yAxis: "right", color: "#952e49",
+                        data: [["2026-11-02", 12000000], ["2026-11-09", 0], ["2026-11-23", 30000000]] },
+                ],
+            };
+            const dual = await barChart(dualHost, weeks);
+            const linesDual = await lineChart(dualLines, weeks);
+            const positions = axis => [...axis.querySelectorAll(".y-tick")].map(mark => mark.getAttribute("y"));
+            const leftAxis = svg => svg.querySelector(".axis-left");
+            const rightAxis = svg => svg.querySelector(".axis-right");
+            check(JSON.stringify(positions(leftAxis(dual))) === JSON.stringify(positions(rightAxis(dual))),
+                "Dual bars have different tick positions");
+            check(JSON.stringify(positions(leftAxis(linesDual))) === JSON.stringify(positions(rightAxis(linesDual))),
+                "Dual lines have different tick positions");
+            const regions = () => Array.from(dual.querySelectorAll(".bar-category-region"));
+            const [firstWeek, zeroWeek, lastWeek] = regions();
+            const value = (node, key) => Number(node.getAttribute(key));
+            check(regions().length === 3 && firstWeek.dataset.categoryKey === "2026-11-02" &&
+                zeroWeek.dataset.categoryKey === "2026-11-09" && lastWeek.dataset.categoryKey === "2026-11-23" &&
+                Math.abs(value(lastWeek, "x") - 2 * value(zeroWeek, "x") + value(firstWeek, "x")) < 0.01,
+                "Bar date slots were not chronological and equally spaced");
+            const lineMarks = linesDual.querySelectorAll('.line-marker[data-series-index="0"]');
+            check(Math.abs((value(lineMarks[2], "x") - value(lineMarks[1], "x")) /
+                (value(lineMarks[1], "x") - value(lineMarks[0], "x")) - 2) < 0.01,
+                "Line date axis did not use elapsed days");
+            const leftBar = dual.querySelector('.bar-left[data-category-index="0"]');
+            const rightBar = dual.querySelector('.bar-right[data-category-index="0"]');
+            check(value(leftBar, "x") + value(leftBar, "width") < value(rightBar, "x") &&
+                Math.abs(value(leftBar, "y") + value(leftBar, "height") -
+                    value(rightBar, "y") - value(rightBar, "height")) < 0.01 &&
+                rightAxis(dual).textContent.includes("30M"),
+                "Dual grouped bars or compact weight ticks are wrong");
+            check(getComputedStyle(rightBar).fill === getComputedStyle(rightAxis(dual).querySelector("text")).fill &&
+                getComputedStyle(leftBar).fill === getComputedStyle(leftAxis(dual).querySelector("text")).fill,
+                "Value axes did not use series colors");
+            check(value(dual.querySelector('.bar-left[data-category-index="1"]'), "height") === 0 &&
+                value(dual.querySelector('.bar-right[data-category-index="1"]'), "height") === 0,
+                "An explicitly zero week gained visible bars");
+            zeroWeek.setAttribute("data-app-selection", "active");
+            const leftHeight = leftBar.getAttribute("height");
+            const lineLeftPath = linesDual.querySelector('.line-series[data-series-index="0"]');
+            const beforeLeft = lineLeftPath.getAttribute("d");
+            weeks.series[1].data[2][1] = 49000000000;
+            check(await barChart(dualHost, weeks) === dual && await lineChart(dualLines, weeks) === linesDual,
+                "Changed value replaced the live chart root");
+            check(leftBar === dual.querySelector('.bar-left[data-category-index="0"]') &&
+                leftBar.getAttribute("height") === leftHeight &&
+                lineLeftPath === linesDual.querySelector('.line-series[data-series-index="0"]') &&
+                lineLeftPath.getAttribute("d").split(" ").filter((_, index) => index % 3 === 2).join(",") ===
+                    beforeLeft.split(" ").filter((_, index) => index % 3 === 2).join(",") &&
+                zeroWeek === regions()[1] && zeroWeek.dataset.appSelection === "active",
+                "Right-axis update changed the left scale or replaced a selectable week");
+            const normalized = svg => svg.outerHTML.replaceAll(svg.getAttribute("data-svgplot"), "scope").replace(/>\s+</g, "><");
+            zeroWeek.removeAttribute("data-app-selection");
+            check(normalized(dual) === normalized(await barChart(document.createElement("div"), weeks)),
+                "Retained dual bars differ from the fresh renderer");
+            check(normalized(linesDual) === normalized(await lineChart(document.createElement("div"), weeks)),
+                "Retained dual lines differ from the fresh renderer");
+            const snapshot = dual.outerHTML;
+            let rejected = false;
+            try { await barChart(dualHost, { ...weeks, layout: "stacked" }); } catch { rejected = true; }
+            check(rejected && dual.outerHTML === snapshot, "Mixed-axis stack was accepted or changed the live chart");
+
+            const collect = svg => [...svg.querySelectorAll(".bar-label")].map(label => label.textContent);
+            const input = { series: [
+                { label: "Tuple", data: [["Beta", 1], ["Alpha", 2]] },
+                { label: "Map", data: { Delta: 3, Alpha: 4, Charlie: 5 } },
+            ] };
+            for (const draw of [barChart, lineChart]) {
+                const host = document.createElement("div");
+                const chart = await draw(host, input);
+                check(collect(chart).join() === "Beta,Alpha,Charlie,Delta", "Wrong mixed category order");
+                const explicit = { ...input, axes: { bottom: { categories: ["Delta", "Beta", "Blank", "Charlie", "Alpha"] } } };
+                check(collect(await draw(host, explicit)).join() === "Delta,Beta,Blank,Charlie,Alpha", "Explicit slots lost");
+                let invalid = false;
+                try { await draw(host, { ...input, axes: { bottom: { categories: ["Beta", "Alpha"] } } }); }
+                catch { invalid = true; }
+                check(invalid, "Unknown categorical key accepted");
+            }
+            const numberAxis = { axes: { bottom: { type: "numeric" } } };
+            const orderedLine = await lineChart(document.createElement("div"),
+                { ...numberAxis, series: [{ label: "Numbers", data: { "10": 1, "2": 2 } }] });
+            const directLine = await lineChart(document.createElement("div"),
+                { ...numberAxis, series: [{ label: "Numbers", data: [[2, 2], [10, 1]] }] });
+            check(normalized(orderedLine) === normalized(directLine), "Numeric mapping was not ordered by numeric key");
+            let ambiguous = false;
+            try {
+                await lineChart(document.createElement("div"),
+                    { ...numberAxis, series: [{ label: "Duplicate", data: { "2": 3, "2.0": 4 } }] });
+            } catch { ambiguous = true; }
+            check(ambiguous, "Ambiguous numeric mapping keys accepted");
+            const offDomain = await lineChart(document.createElement("div"), {
+                width: 327.4, height: 269.4, xDomain: [0, 1],
+                axes: { left: { label: "Readings" } },
+                series: [{ label: "Readings", data: [[0, 1], [1.1, 2]] }],
+            });
+            const outside = offDomain.querySelectorAll(".line-marker")[1];
+            const [viewportLeft, , viewportWidth] = outside.ownerSVGElement.getAttribute("viewBox").split(" ").map(Number);
+            check(viewportLeft + viewportWidth + 0.11 >= value(outside, "x") + value(outside, "width"),
+                "Measured viewport clips a rounded marker outside the explicit x domain");
+
+            const equivalent = value => ({ series: [{ label: "Numbers", data: value }] });
+            const map = await lineChart(document.createElement("div"), equivalent({ "10": 1, "2": 2 }));
+            const array = await lineChart(document.createElement("div"), equivalent([[2, 2], [10, 1]]));
+            check(normalized(map) === normalized(array), "Equivalent numeric mappings picked different default axes");
+            const numericGroup = await barChart(document.createElement("div"), { series: [
+                { label: "Array", data: [[1000000, 1]] },
+                { label: "Map", data: { 1000000: 2 } },
+            ] });
+            check(numericGroup.querySelectorAll(".bar-category-region").length === 1,
+                "A large numeric key split into differently formatted bar categories");
+            const large = await lineChart(document.createElement("div"), {
+                axes: { left: { label: "Large", ticks: 3 } }, series: [{ label: "Large", data: [[2, 1e16]] }],
+            });
+            check(large.querySelectorAll(".line-marker").length === 1, "Large finite singleton disappeared");
+
+            const bandedHost = document.createElement("div");
+            const banded = { label: "Readings", data: [[1, 5], [2, 7]], bands: [
+                { label: "Wide", ranges: [[1, 10], [1, 10]] },
+                { label: "Narrow", ranges: [[3, 7], [4, 8]], dashedEdges: true },
+            ] };
+            const withBands = await lineChart(bandedHost, { series: [banded] });
+            const bandGroups = () => [...withBands.querySelectorAll(".line-band")];
+            const [wide, narrowGroup] = bandGroups();
+            const edgePath = narrowGroup.lastElementChild;
+            const withRight = { ...banded, yAxis: "right" };
+            await lineChart(bandedHost, { series: [withRight] });
+            check(bandGroups()[0] === wide && bandGroups()[1] === narrowGroup && narrowGroup.lastElementChild === edgePath,
+                "Moving a banded series to the right axis replaced its graphics");
+            withRight.bands.reverse();
+            await lineChart(bandedHost, { series: [withRight] });
+            check(bandGroups()[0] === narrowGroup && bandGroups()[1] === wide, "Named bands did not retain identity across reorder");
+            await lineChart(bandedHost, { series: [banded] });
+            check(bandGroups()[0] === narrowGroup && bandGroups()[1] === wide && narrowGroup.lastElementChild === edgePath,
+                "Returning a banded series to the default left axis replaced its graphics");
+
+        }
         const rows = [{ label: "A", value: 4 }, { label: "B", value: 1 }];
         const barOptions = { ...options, height: 459.75, data: rows };
         const bars = await barChart(barHost, barOptions);
@@ -219,7 +373,7 @@ try {
             await redraw();
             data[1].segments[0].value = 4.25;
             await redraw(true);
-            data[1].segments[1].value = -2; // remove and bring back a rectangle
+            data[1].segments[1].value = -2; // cross zero and expand the scale
             await redraw();
             data[1].segments[1].value = 2.5;
             data[1].segments.reverse();
@@ -250,6 +404,49 @@ try {
             check(reordered.length === 2 && reordered[0] === c && reordered[1] === a && !root.contains(b),
                 `${mode} lost named segment identity on reorder or removal`);
         }
+        for (const mode of ["simple", "grouped", "stacked"]) {
+            const host = document.createElement("div");
+            const sign = { label: "Change", value: 3 };
+            const anchors = [{ label: "Gain", value: 10 }, { label: "Loss", value: -10 }];
+            const data = mode === "simple" ? [...anchors, sign] :
+                [{ label: "Range", segments: anchors }, { label: "Change", segments: [sign] }];
+            const spec = { mode, data };
+            const svg = await barChart(host, spec);
+            const [,, mark] = svg.querySelectorAll(".bar");
+            const ticks = svg.querySelector(".y-tick");
+            const oldY = Number(mark.getAttribute("y"));
+            sign.value = -3;
+            await barChart(host, spec);
+            const fresh = await barChart(document.createElement("div"), spec);
+            check(mark === svg.querySelectorAll(".bar")[2] && ticks === svg.querySelector(".y-tick") &&
+                Number(mark.getAttribute("y")) > oldY && normalizeScope(svg) === normalizeScope(fresh),
+                `${mode} sign-crossing redraw lost a visible mark or used stale geometry`);
+        }
+        {
+            const data = { series: [
+                { label: "Count", data: [["A", 8], ["B", 6]] },
+                { label: "Load", yAxis: "right", data: [["A", -56], ["B", 32]] },
+            ] };
+            const svg = await barChart(document.createElement("div"), data);
+            const rect = side => svg.querySelector(`.bar-${side}[data-category-index="0"]`);
+            const coord = (node, name) => Number(node.getAttribute(name));
+            check(Math.abs(coord(rect("left"), "y") + coord(rect("left"), "height") - coord(rect("right"), "y")) < 0.11,
+                "Automatic dual scales placed zero at different baselines");
+            const mixed = await barChart(document.createElement("div"), {
+                ...data, axes: { left: { ticks: 2, domain: [-100, 100] } },
+            });
+            check(mixed.querySelectorAll(".axis-left .y-tick").length === 3 &&
+                mixed.querySelectorAll(".axis-right .y-tick").length === 3,
+                "Mixed auto and authored dual scales failed a two-tick request");
+            const extreme = await barChart(document.createElement("div"), { series: [
+                { label: "Loss", data: [["A", -1e308]] },
+                { label: "Gain", yAxis: "right", data: [["A", 1e308]] },
+            ] });
+            const loss = extreme.querySelector(".bar-left");
+            const gain = extreme.querySelector(".bar-right");
+            check(Math.abs(coord(loss, "y") - coord(gain, "y") - coord(gain, "height")) < 0.11,
+                "Extreme finite dual scales placed zero at different baselines");
+        }
         async function checkBars(stable) {
             const before = Array.from(bars.querySelectorAll("*"));
             const retained = Array.from(bars.querySelectorAll(".bar"));
@@ -261,7 +458,7 @@ try {
             check(Array.from(bars.querySelectorAll(".bar")).every((node, i) => i >= retained.length || retained[i] === node), "Overlapping bar replaced");
         }
         rows[1].value = -1;
-        await checkBars(true);
+        await checkBars(false);
         rows[1].value = 2.25; // auto integer to continuous
         await checkBars(false);
         rows[1].value = 3.75;
@@ -278,14 +475,14 @@ try {
         rows[0].value = 0;
         await checkBars(false);
         rows[0].value = -3;
-        await checkBars(true);
+        await checkBars(false);
         const good = bars.outerHTML;
         rows[0].value = Infinity;
         let invalid = false;
         try { await barChart(barHost, barOptions); } catch (error) { invalid = error instanceof Error; }
         check(invalid && bars.outerHTML === good && bars.querySelector(".bar") === firstBar, "Invalid bar update changed live SVG");
         rows[0].value = -2;
-        await checkBars(true);
+        await checkBars(false);
         await lineChart(barHost, { data });
         await barChart(barHost, barOptions);
         check(bars.querySelector(".bar") !== firstBar && !bars.querySelector(".line-series"), "Stale bars after chart type change");

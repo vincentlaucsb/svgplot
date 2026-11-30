@@ -33,7 +33,7 @@ export function renderLine(xy) {
                   label(x, bottom + 21, xv.toFixed(Math.abs(xv) >= 10 ? 0 : 1), "x-tick", "middle"),
                   line(left, y, right, y, "grid-line", grid),
                   line(left - 5, y, left, y, "tick-line", axis),
-                  label(left - 10, y + 4, Number(yv.toFixed(1)), "y-tick", "end"));
+                  label(left - 10, y + 4, Number(yv.toFixed(2)), "y-tick", "end"));
     }
     const path = [], markers = [];
     for (let i = 0; i < xy.length; i += 2) {
@@ -43,9 +43,9 @@ export function renderLine(xy) {
         markers.push(`<use class="line-marker svgplot-color-0" height="6.4" href="#svgplot-line-marker" width="6.4" x="${(x - 3.2).toFixed(1)}" y="${(y - 3.2).toFixed(1)}"/>`);
     }
     // The fixed domain and default tick labels have the same measured bounds in every trial.
-    return `<svg xmlns="http://www.w3.org/2000/svg" aria-label="Line chart" role="img" viewBox="-8 -8 680.8 348.6">
+    return `<svg xmlns="http://www.w3.org/2000/svg" aria-label="Line chart" role="img" viewBox="-8 -8 687.8 348.6">
         <style>svg {background:white} text {fill:#111827;font-family:Arial,sans-serif} .svgplot-color-0 {--svgplot-color:#2563eb} .line-marker {fill:var(--svgplot-color)}</style>
         <defs><symbol id="svgplot-line-marker" viewBox="0 0 6.4 6.4"><circle cx="3.2" cy="3.2" r="3.2"/></symbol></defs>
-        <g><svg width="664.8" height="332.6" viewBox="38 46.8 664.8 332.6">
+        <g><svg width="671.8" height="332.6" viewBox="31 46.8 671.8 332.6">
         ${axes.join("")}<path class="line-series svgplot-color-0" d="${path.join(" ")}" fill="none" stroke="var(--svgplot-color)" stroke-width="2.4"/>${markers.join("")}</svg></g></svg>`;
 }

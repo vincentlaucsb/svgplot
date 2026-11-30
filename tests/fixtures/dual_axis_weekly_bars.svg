@@ -1,0 +1,129 @@
+<svg aria-description="Left axis: Reps. Right axis: Total weight (lb)" aria-label="Weekly training" role="img" viewBox="-8.0 -57.6 369.1 388.8" xmlns="http://www.w3.org/2000/svg">
+	<style type="text/css">
+		<![CDATA[
+			.bar {
+				fill: var(--svgplot-color);
+			}
+			.legend-label {
+				fill: var(--svgplot-text);
+			}
+			.legend-marker {
+				fill: var(--svgplot-color);
+			}
+			.legend-title {
+				fill: var(--svgplot-text);
+			}
+			.svgplot-color-0 {
+				--svgplot-color: #245f9e;
+			}
+			.svgplot-color-1 {
+				--svgplot-color: #962f4a;
+			}
+			.value-axis text {
+				fill: var(--svgplot-color);
+			}
+			.value-axis-mark {
+				stroke: var(--svgplot-color);
+				stroke-width: 1.2;
+			}
+			:root {
+				--svgplot-axis: #374151;
+				--svgplot-background: #ffffff;
+				--svgplot-grid: #e5e7eb;
+				--svgplot-text: #111827;
+			}
+			svg {
+				background: var(--svgplot-background);
+			}
+			text {
+				fill: var(--svgplot-text);
+				font-family: Arial, sans-serif;
+			}
+			@media (prefers-color-scheme: dark) {
+				:root {
+					--svgplot-axis: #9ca3af;
+					--svgplot-background: #111827;
+					--svgplot-grid: #374151;
+					--svgplot-text: #f9fafb;
+				}
+			}
+		]]>
+	</style>
+	<g>
+		<svg height="294.4" viewBox="14.1 46.8 353.1 294.4" width="353.1" x="0" y="0">
+			<style type="text/css">
+				<![CDATA[
+					:root {
+					}
+				]]>
+			</style>
+			<line class="axis-line" stroke="var(--svgplot-axis)" stroke-width="1.2" x1="72.0" x2="306.9" y1="294.0" y2="294.0" />
+			<g class="value-axis axis-left svgplot-color-0">
+				<line class="value-axis-mark" x1="72.0" x2="72.0" y1="54.0" y2="294.0" />
+				<line class="grid-line" stroke="var(--svgplot-grid)" stroke-width="1" x1="72.0" x2="306.9" y1="294.0" y2="294.0" />
+				<line class="value-axis-mark" x1="72.0" x2="67.0" y1="294.0" y2="294.0" />
+				<text class="y-tick" font-size="11" text-anchor="end" x="63.0" y="298.0">0</text>
+				<line class="grid-line" stroke="var(--svgplot-grid)" stroke-width="1" x1="72.0" x2="306.9" y1="214.0" y2="214.0" />
+				<line class="value-axis-mark" x1="72.0" x2="67.0" y1="214.0" y2="214.0" />
+				<text class="y-tick" font-size="11" text-anchor="end" x="63.0" y="218.0">50</text>
+				<line class="grid-line" stroke="var(--svgplot-grid)" stroke-width="1" x1="72.0" x2="306.9" y1="134.0" y2="134.0" />
+				<line class="value-axis-mark" x1="72.0" x2="67.0" y1="134.0" y2="134.0" />
+				<text class="y-tick" font-size="11" text-anchor="end" x="63.0" y="138.0">100</text>
+				<line class="grid-line" stroke="var(--svgplot-grid)" stroke-width="1" x1="72.0" x2="306.9" y1="54.0" y2="54.0" />
+				<line class="value-axis-mark" x1="72.0" x2="67.0" y1="54.0" y2="54.0" />
+				<text class="y-tick" font-size="11" text-anchor="end" x="63.0" y="58.0">150</text>
+				<text class="value-axis-title" font-size="13" text-anchor="middle" transform="rotate(-90.0 27.4 174.0)" x="27.4" y="174.0">Reps</text>
+			</g>
+			<g class="value-axis axis-right svgplot-color-1">
+				<line class="value-axis-mark" x1="306.9" x2="306.9" y1="54.0" y2="294.0" />
+				<line class="value-axis-mark" x1="306.9" x2="311.9" y1="294.0" y2="294.0" />
+				<text class="y-tick" font-size="11" text-anchor="start" x="315.9" y="298.0">0</text>
+				<line class="value-axis-mark" x1="306.9" x2="311.9" y1="214.0" y2="214.0" />
+				<text class="y-tick" font-size="11" text-anchor="start" x="315.9" y="218.0">12.5k</text>
+				<line class="value-axis-mark" x1="306.9" x2="311.9" y1="134.0" y2="134.0" />
+				<text class="y-tick" font-size="11" text-anchor="start" x="315.9" y="138.0">25k</text>
+				<line class="value-axis-mark" x1="306.9" x2="311.9" y1="54.0" y2="54.0" />
+				<text class="y-tick" font-size="11" text-anchor="start" x="315.9" y="58.0">37.5k</text>
+				<text class="value-axis-title" font-size="13" text-anchor="middle" transform="rotate(-90.0 362.0 174.0)" x="362.0" y="174.0">Total weight (lb)</text>
+			</g>
+			<text class="bar-label" font-size="11" text-anchor="middle" x="101.4" y="314.0">Nov 2</text>
+			<text class="bar-label" font-size="11" text-anchor="middle" x="160.1" y="314.0">Nov 9</text>
+			<text class="bar-label" font-size="11" text-anchor="middle" x="218.8" y="314.0">Nov 16</text>
+			<text class="bar-label" font-size="11" text-anchor="middle" x="277.5" y="314.0">Nov 23</text>
+			<text class="bottom-axis-title" font-size="13" text-anchor="middle" x="189.4" y="336.0">Week starting</text>
+			<rect class="bar bar-grouped bar-left svgplot-color-0" data-category-index="0" data-series-index="0" height="176.0" width="19.4" x="80.2" y="118.0">
+				<title>Nov 2: Reps 110</title>
+			</rect>
+			<rect class="bar bar-grouped bar-left svgplot-color-0" data-category-index="1" data-series-index="0" height="144.0" width="19.4" x="138.9" y="150.0">
+				<title>Nov 9: Reps 90</title>
+			</rect>
+			<rect class="bar bar-grouped bar-left svgplot-color-0" data-category-index="2" data-series-index="0" height="0.0" width="19.4" x="197.7" y="294.0">
+				<title>Nov 16: Reps 0</title>
+			</rect>
+			<rect class="bar bar-grouped bar-left svgplot-color-0" data-category-index="3" data-series-index="0" height="240.0" width="19.4" x="256.4" y="54.0">
+				<title>Nov 23: Reps 150</title>
+			</rect>
+			<rect class="bar bar-grouped bar-right svgplot-color-1" data-category-index="0" data-series-index="1" height="185.0" width="19.4" x="103.1" y="109.0">
+				<title>Nov 2: Weight 28900</title>
+			</rect>
+			<rect class="bar bar-grouped bar-right svgplot-color-1" data-category-index="1" data-series-index="1" height="153.6" width="19.4" x="161.8" y="140.4">
+				<title>Nov 9: Weight 24000</title>
+			</rect>
+			<rect class="bar bar-grouped bar-right svgplot-color-1" data-category-index="2" data-series-index="1" height="0.0" width="19.4" x="220.5" y="294.0">
+				<title>Nov 16: Weight 0</title>
+			</rect>
+			<rect class="bar bar-grouped bar-right svgplot-color-1" data-category-index="3" data-series-index="1" height="201.6" width="19.4" x="279.2" y="92.4">
+				<title>Nov 23: Weight 31500</title>
+			</rect>
+			<rect aria-hidden="true" class="bar-category-region" data-category-index="0" data-category-key="2026-11-02" fill="none" height="240.0" pointer-events="none" width="58.7" x="72.0" y="54.0" />
+			<rect aria-hidden="true" class="bar-category-region" data-category-index="1" data-category-key="2026-11-09" fill="none" height="240.0" pointer-events="none" width="58.7" x="130.7" y="54.0" />
+			<rect aria-hidden="true" class="bar-category-region" data-category-index="2" data-category-key="2026-11-16" fill="none" height="240.0" pointer-events="none" width="58.7" x="189.4" y="54.0" />
+			<rect aria-hidden="true" class="bar-category-region" data-category-index="3" data-category-key="2026-11-23" fill="none" height="240.0" pointer-events="none" width="58.7" x="248.2" y="54.0" />
+		</svg>
+		<rect class="legend-marker svgplot-color-0" height="8.4" stroke="none" width="12.0" x="0.0" y="309.2" />
+		<text class="legend-label" font-size="12" text-anchor="start" x="22.0" y="318.4">Reps</text>
+		<rect class="legend-marker svgplot-color-1" height="8.4" stroke="none" width="12.0" x="67.8" y="309.2" />
+		<text class="legend-label" font-size="12" text-anchor="start" x="89.8" y="318.4">Weight</text>
+	</g>
+	<text class="chart-title" font-size="20" font-weight="700" text-anchor="middle" transform="translate(176.6 -27.6)" x="0.0" y="0.0">Weekly training</text>
+</svg>

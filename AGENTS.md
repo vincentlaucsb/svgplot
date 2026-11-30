@@ -2,6 +2,11 @@
 
 Multiple people or agents may work in this repository at the same time.
 
+Make every change on a named pull request branch, including changes made in
+a managed worktree. Push that branch and merge through a pull request to
+the default branch. Bypass this workflow only when the user explicitly
+requests it for the change at hand.
+
 Before editing, check `git status --short` and inspect any files you plan to
 touch. Treat existing modifications as someone else's work unless you know you
 made them in the current task.
@@ -55,8 +60,10 @@ banner, `package.json`, `wasm/npm/manifest.json`, and `package-lock.json`) is ma
 - When adding a new version-bearing file, add it to the `markers` list in the
   script in the same change.
 
-Use public sources for dependency manifests and lockfiles. Never use
-local `file:` or `file://` dependencies or vendored tarballs. Verify
+Temporary mockups and pull requests may use local `file:` dependencies,
+including tarballs. Before merging to `main` or `master`, or publishing to
+npm, publish the upstream dependency and switch the manifest and lockfile
+to its public release. Verify with a clean install. Check
 the public npm registry and GitHub tags, releases, and default branch as
 the authoritative version sources. Only reuse main or master checkouts
 between merges. For all other work, create a fresh worktree from the

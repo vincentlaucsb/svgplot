@@ -1,6 +1,7 @@
 #pragma once
 
 #include "../chart.hpp"
+#include "../core/cartesian.hpp"
 #include "../core/colors.hpp"
 #include "../core/format.hpp"
 #include "../core/layout.hpp"
@@ -15,7 +16,9 @@
 #include "styles.hpp"
 #include "types.hpp"
 
+#include <concepts>
 #include <cstddef>
+#include <initializer_list>
 #include <string>
 #include <utility>
 #include <vector>
@@ -24,19 +27,86 @@ namespace svgplot {
 
 class LineChart {
 public:
-    LineChart& series(std::string label,
-                      std::vector<Point> points,
-                      std::string color = {}) {
-        series_.push_back({std::move(label), std::move(points), std::move(color)});
-        return *this;
+    LineChart& series(std::string label, std::vector<Point> points, SeriesStyle style = {}) {
+        return series(Series{std::move(label), std::move(points), std::move(style.color), {}, style.y_axis});
     }
 
     LineChart& series(Series series) {
-        series_.push_back(std::move(series));
+        if (series.y_axis == YAxis::Right) return add_cartesian(as_cartesian(std::move(series)));
+        if (cartesian_.empty()) {
+            series_.push_back(std::move(series));
+        } else {
+            cartesian_.push_back(as_cartesian(std::move(series)));
+        }
         return *this;
     }
 
+private:
+    LineChart& add_cartesian(CartesianSeries value) {
+        if (cartesian_.empty()) {
+            for (auto& previous : series_) cartesian_.push_back(as_cartesian(std::move(previous)));
+            series_.clear();
+        }
+        cartesian_.push_back(std::move(value));
+        return *this;
+    }
+
+public:
+    LineChart& series(std::string label, std::initializer_list<Observation> points, SeriesStyle style = {}) {
+        return add_cartesian(CartesianSeries{std::move(label), points, std::move(style)});
+    }
+
+    LineChart& series(std::string label, std::vector<Observation> points, SeriesStyle style = {},
+                      std::vector<LineBand> bands = {}) {
+        return add_cartesian(CartesianSeries{std::move(label), std::move(points), std::move(style), false,
+                                             std::move(bands)});
+    }
+
+    template <detail::ObservationPairs Range>
+    LineChart& series(std::string label, const Range& data, SeriesStyle style = {}) {
+        return add_cartesian(detail::paired_series(std::move(label), data, std::move(style)));
+    }
+
+    template <detail::ObservationMapping Mapping>
+    LineChart& series(std::string label, const Mapping& data, SeriesStyle style = {}) {
+        return add_cartesian(detail::mapped_series(std::move(label), data, std::move(style)));
+    }
+
+    template <typename Color> requires std::constructible_from<std::string, Color&&>
+    LineChart& series(std::string label, std::initializer_list<Observation> data, Color&& color) {
+        return series(std::move(label), data, SeriesStyle{std::string(std::forward<Color>(color))});
+    }
+
+    template <typename Data, typename Color>
+        requires std::constructible_from<std::string, Color&&> &&
+            requires(LineChart& chart, const Data& data) { chart.series(std::string{}, data, SeriesStyle{}); }
+    LineChart& series(std::string label, const Data& data, Color&& color) {
+        return series(std::move(label), data, SeriesStyle{std::string(std::forward<Color>(color))});
+    }
+
     [[nodiscard]] Chart render(ChartOptions options = {}) const {
+        if (!cartesian_.empty()) {
+            const bool legacy_numeric = !detail::has_shared_axes(options.axes) &&
+                std::ranges::all_of(cartesian_, [](const auto& item) { return item.style.y_axis == YAxis::Left; }) &&
+                detail::bottom_type(cartesian_, options.axes.bottom) == BottomAxisType::Numeric;
+            if (!legacy_numeric) return detail::render_cartesian(cartesian_, std::move(options), false);
+            auto resolved = detail::resolve_observations(cartesian_, options.axes.bottom, false);
+            std::vector<Series> numeric;
+            numeric.reserve(resolved.series.size());
+            for (auto& item : resolved.series) numeric.push_back(std::move(item.series));
+            return render_legacy(numeric, std::move(options));
+        }
+        if (detail::has_shared_axes(options.axes)) {
+            std::vector<CartesianSeries> input;
+            input.reserve(series_.size());
+            for (const auto& series : series_) input.push_back(as_cartesian(series));
+            return detail::render_cartesian(input, std::move(options), false);
+        }
+        return render_legacy(series_, std::move(options));
+    }
+
+private:
+    [[nodiscard]] static Chart render_legacy(const std::vector<Series>& input, ChartOptions options) {
         SVG::SVG root(SVG::SVGAttrib{{"xmlns", "http://www.w3.org/2000/svg"}});
 
         detail::add_common_styles(root);
@@ -49,8 +119,8 @@ public:
 
         std::vector<LegendItem> legend_items;
         bool has_band_label = false;
-        for (std::size_t i = 0; i < series_.size(); ++i) {
-            const auto& s = series_[i];
+        for (std::size_t i = 0; i < input.size(); ++i) {
+            const auto& s = input[i];
             if (!s.label.empty()) {
                 legend_items.push_back({
                     s.label,
@@ -77,8 +147,8 @@ public:
         const auto layout = detail::chart_layout(options);
         const auto legend_layout = detail::measure_legend(legend_items, options.legend);
 
-        const auto data_bounds = detail::point_bounds(series_);
-        const auto scales = detail::line_scales(data_bounds, detail::integral_y_values(series_), options, layout);
+        const auto data_bounds = detail::point_bounds(input);
+        const auto scales = detail::line_scales(data_bounds, detail::integral_y_values(input), options, layout);
         detail::add_axes(plot, options, layout, scales.x, scales.y, scales.y_tick_mode);
 
         constexpr auto marker_radius = detail::line_marker_radius;
@@ -94,8 +164,8 @@ public:
 
         detail::CssColorRegistry colors(detail::core_css_vars(root));
         const auto color_var = detail::core_css_vars(root).var(detail::CoreCssVar::Color);
-        for (std::size_t i = 0; i < series_.size(); ++i) {
-            const auto& s = series_[i];
+        for (std::size_t i = 0; i < input.size(); ++i) {
+            const auto& s = input[i];
             if (s.points.empty()) {
                 continue;
             }
@@ -123,8 +193,8 @@ public:
                 }
             }
         }
-        for (std::size_t i = 0; i < series_.size(); ++i) {
-            const auto& s = series_[i];
+        for (std::size_t i = 0; i < input.size(); ++i) {
+            const auto& s = input[i];
             if (s.points.empty()) {
                 continue;
             }
@@ -161,8 +231,14 @@ public:
         return Chart(std::move(root));
     }
 
-private:
+    static CartesianSeries as_cartesian(Series series) {
+        auto result = detail::point_series(std::move(series.label), series.points, {std::move(series.color), series.y_axis});
+        result.bands = std::move(series.bands);
+        return result;
+    }
+
     std::vector<Series> series_;
+    std::vector<CartesianSeries> cartesian_;
 };
 
 inline Chart line_chart(const std::vector<Series>& series, ChartOptions options = {}) {

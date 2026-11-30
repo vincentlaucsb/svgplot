@@ -1,6 +1,6 @@
-import type { AxisOptions, BarChartOptions, HeatmapOptions, MultiLineOptions } from "./chart-types.js";
+import type { AxisOptions, LegacyBarChartOptions, HeatmapOptions, MultiLineOptions, SeriesBarOptions } from "./chart-types.js";
 type LineUpdate = { svg: string; frame: number[] } | { path: string; origins: string };
-type BarFrame = { maximum: number; integer: boolean };
+type BarFrame = { minimum: number; maximum: number; integer: boolean };
 export default function createEngine(options?: {
     wasmBinary?: Uint8Array;
     locateFile?: (filename: string) => string;
@@ -11,8 +11,11 @@ export default function createEngine(options?: {
     multiLineUpdate(options: MultiLineOptions, frame: number[] | undefined):
         { svg: string; frame: number[] } | { lines: { path: string; origins: string; bands?: string[][] }[] };
     renderChart(kind: "line", options: MultiLineOptions): string;
-    renderChart(kind: "bar", options: BarChartOptions): string;
+    renderChart(kind: "bar", options: LegacyBarChartOptions): string;
+    normalizeNumericSeries(series: MultiLineOptions["series"]): Float64Array[] | undefined;
+    renderSeriesChart(kind: "line", options: MultiLineOptions): string;
+    renderSeriesChart(kind: "bar", options: SeriesBarOptions): string;
     renderChart(kind: "heatmap", options: HeatmapOptions): string;
-    barUpdate(options: BarChartOptions, values: Float64Array, previous: BarFrame | undefined, ends: Uint32Array | undefined):
+    barUpdate(options: LegacyBarChartOptions, values: Float64Array, previous: BarFrame | undefined, ends: Uint32Array | undefined):
         { svg: string; frame: BarFrame; indices?: Uint32Array } | { geometry: string };
 }>;

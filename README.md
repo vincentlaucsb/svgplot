@@ -6,23 +6,30 @@ Simple SVG plots for C++
 
 Link the CMake target `svgplot`, or add `include/` and `third_party/svg/` to the C++ include path. The single-header release bundles both libraries. The [TypeScript interface](wasm/README.md) exposes line charts, bars, and calendar heatmaps in the browser.
 
-The [documentation site](https://vincentlaucsb.github.io/svgplot/) includes live line, bar, and calendar heatmap examples for the published `svgplot-wasm` package, equivalent C++ examples, and browser benchmarks. To run it locally, use `npm ci`, `npm run docs:setup`, and `npm run docs:dev`. To check the production site, run `npm run docs:build`, `npx playwright install chromium`, and `npm run docs:test`. The site deploys to GitHub Pages after documentation changes pass on `main`.
+The [documentation site](https://vincentlaucsb.github.io/svgplot/) includes live line, bar, and calendar heatmap examples for the published `svgplot-wasm` package, equivalent C++ examples, and server-side and browser benchmarks. To run it locally, use `npm ci`, `npm run docs:setup`, and `npm run docs:dev`. To check the production site, run `npm run docs:build`, `npx playwright install chromium`, and `npm run docs:test`. The site deploys to GitHub Pages after documentation changes pass on `main`.
 
 ## Features
  * Dark mode aware
  * Clean SVG output: graphs use CSS variables that may be easily modified
 
 ### Bar Charts
-Simple, stacked, and grouped bar charts are supported.
 
-![A bar chart](tests/fixtures/exercise_log_volume.svg)
+| Grouped, dual-axis | Stacked |
+| --- | --- |
+| [![Weekly reps and weight shown as paired bars](tests/fixtures/dual_axis_weekly_bars.svg)](tests/fixtures/dual_axis_weekly_bars.svg) | [![Weekly sets stacked by exercise](tests/fixtures/stacked_bar.svg)](tests/fixtures/stacked_bar.svg) |
+| Read reps on the left axis and weight on the right. | The stack height gives total sets. Each color shows one lift’s contribution. |
 
-![A stacked bar chart](tests/fixtures/stacked_bar.svg)
+| Single series | Automatic axis ticks |
+| --- | --- |
+| [![A single bar for each week of training volume](tests/fixtures/exercise_log_volume.svg)](tests/fixtures/exercise_log_volume.svg) | [![Monthly distances on a scale from zero to 100](tests/fixtures/nice_axis_bar.svg)](tests/fixtures/nice_axis_bar.svg) |
+| Compare weekly training volume in one unit. | Monthly distance uses an automatically selected 25-unit tick interval. |
 
 ### Line Graphs
-Single and multi-series line charts can share axes and legends.
 
-![A multi-series line graph](tests/fixtures/multi_series_line_right.svg)
+| Multiple series | Range bands |
+| --- | --- |
+| [![Working weights for multiple lifts on a shared scale](tests/fixtures/multi_series_line_right.svg)](tests/fixtures/multi_series_line_right.svg) | [![River temperature forecast with two shaded bands and dashed edges](tests/fixtures/line_bands.svg)](tests/fixtures/line_bands.svg) |
+| Follow each lift over time using a shared weight axis and legend. | Follow the forecast line and compare the two shaded temperature ranges. |
 
 ### Heat Maps
 ![A simple GitHub-style heatmap](tests/fixtures/exercise_log_heatmap.svg)

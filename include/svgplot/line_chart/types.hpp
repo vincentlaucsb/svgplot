@@ -24,6 +24,7 @@ struct Series {
     std::vector<Point> points;
     std::string color;
     std::vector<LineBand> bands{};
+    YAxis y_axis = YAxis::Left;
 };
 
 } // namespace svgplot

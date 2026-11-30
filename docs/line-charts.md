@@ -78,3 +78,44 @@ int main() {
     std::cout << svgplot::LineChart().series(readings).render().str();
 }
 ```
+
+## Share series and axes with bar charts
+
+[The paired examples](./bar-charts.md#plot-two-measures-on-separate-scales)
+use the same observations, series styles, and axes in both chart types.
+
+Choose a numeric, categorical, or date bottom axis. Numeric and date line
+charts preserve the order of points in an array and sort observations from
+a mapping. Categorical charts use explicit `axes.bottom.categories`
+when supplied. Otherwise, they start with tuple keys in first-seen order,
+then append keys found only in mappings in sorted order. Explicit categories
+can include empty slots. Observations must use a known category.
+
+With two value axes, svgplot computes each scale independently and aligns the
+tick positions. The left axis tick count takes precedence when both are set.
+An axis uses its first series color unless you give the axis an explicit
+color. Series default to the left axis.
+
+Use `formatDate("2026-11-23")` in TypeScript or
+`format_date_label(date(2026, 11, 23))` in C++ for the compact label
+`Nov 23`. Calendar dates are independent of the browser's time zone.
+
+
+### Set an exact axis domain and format
+
+Set `axes.bottom.domain` or a value axis's `domain` to control its visible
+range. C++ uses `Bounds` for numeric values and `DateBounds` for calendar days.
+TypeScript uses pairs of numbers or ISO date-only strings. The bounds must be
+finite, strictly increasing, and match the axis type. Categorical positions
+use `categories`.
+
+An explicit bottom domain takes precedence over the legacy `xDomain`.
+Legacy `xTickLabels` still supply custom labels, with positions filtered to
+the new visible range when an axis-owned domain is present. Legacy `xDomain`
+used alone keeps its previous behavior.
+
+Explicit domains clip lines, bands, and markers to the plot. Points outside
+the range still determine where connecting segments cross its boundary.
+Use `format: "percent"` or `TickFormat::Percent` to display 42 as **42%**.
+Date axes display compact labels by default (`format: "date"` /
+`TickFormat::Date`). Use `"iso-date"` / `TickFormat::IsoDate` for ISO labels.

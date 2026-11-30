@@ -4,13 +4,14 @@ import { readFile, writeFile } from "node:fs/promises";
 
 const sources = new URL("../../generated/labeled-benchmark/", import.meta.url);
 const suites = ["labeled", "bar-updates", "segment-updates", "multiline-updates"];
-const engines = ["svgplot", "echarts", "plotly"];
+const engines = ["svgplot", "echarts", "plotly", "d3"];
 const workloads = [];
 let environment;
 for (const suite of suites) {
     const directory = suite === "labeled" ? "" : suite + "/";
     const input = JSON.parse(await readFile(new URL(directory + "latest/results.json", sources), "utf8"));
-    const setup = { ...input.environment, browser: input.runs[0].browser, versions: input.versions };
+    const setup = { ...input.environment, browser: input.runs[0].browser, versions: input.versions,
+        gzipBytes: input.gzipBytes, assetsSha256: input.assetsSha256 };
     environment ??= setup;
     assert.deepEqual(setup, environment, "The comparison requires matching benchmark environments");
     for (const row of input.summary.filter(s => s.engine === "svgplot" && s.phase === "first")) {

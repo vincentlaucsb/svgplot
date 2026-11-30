@@ -7,5 +7,5 @@
     "strict": true,
     "types": ["vite/client"]
   },
-  "include": ["main.ts", "offline.ts"]
+  "include": ["main.ts", "offline.ts", "cartesian-series.ts", "cartesian-contract.ts"]
 }

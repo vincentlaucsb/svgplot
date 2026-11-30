@@ -1,3 +1,5 @@
+import { mountWeeklyCharts } from "./cartesian-series";
+import { verifyCartesianContract } from "./cartesian-contract";
 import { barChart, heatmapChart, initializeSvgplot, lineChart, type MultiLineOptions } from "svgplot-wasm";
 import wasmUrl from "svgplot-wasm/line-engine.wasm?url";
 
@@ -29,6 +31,10 @@ async function draw() {
     await heatmapChart("#calendar", {
         title: "Activity", data: [{ date: "2026-01-05", value: 3, label: "Run" }],
     });
+    await mountWeeklyCharts(document.querySelector("#weekly-bars")!, document.querySelector("#weekly-lines")!);
+    const outcome = await verifyCartesianContract(document.createElement("div"), document.createElement("div"));
+    if (outcome.label !== "Nov 23" || !outcome.left.querySelector(".bar-right") ||
+        !outcome.right.querySelector(".axis-right")) throw new Error("Shared typed chart contract failed");
     document.querySelector("#update")!.addEventListener("click", () => lineChart("#lines", readings(true)));
 }
 
