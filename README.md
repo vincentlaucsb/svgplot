@@ -24,6 +24,13 @@ The [documentation site](https://vincentlaucsb.github.io/svgplot/) includes live
 | [![A single bar for each week of training volume](tests/fixtures/exercise_log_volume.svg)](tests/fixtures/exercise_log_volume.svg) | [![Monthly distances on a scale from zero to 100](tests/fixtures/nice_axis_bar.svg)](tests/fixtures/nice_axis_bar.svg) |
 | Compare weekly training volume in one unit. | Monthly distance uses an automatically selected 25-unit tick interval. |
 
+| Horizontal bars | Horizontal grouped bars |
+| --- | --- |
+| [![Warm render time for four SVG renderers](docs/public/server-benchmarks/10000-warm.svg)](docs/public/server-benchmarks/10000-warm.svg) | [![Raw and gzipped SVG size for four renderers](docs/public/server-benchmarks/10000-size.svg)](docs/public/server-benchmarks/10000-size.svg) |
+| Median warm export time for a 10,000-point line. | Raw and gzip-compressed output from the same exports. |
+
+[Compare all three dataset sizes and read the benchmark methodology.](https://vincentlaucsb.github.io/svgplot/performance.html#server-side-svg-export)
+
 ### Line Graphs
 
 | Multiple series | Range bands |

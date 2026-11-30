@@ -6,10 +6,11 @@ export async function drawOffline() {
     ];
     const line = await lineChart("#lines", { data: [[0, 1], [1, 2]], bands });
     const bars = await barChart("#bars", {
-        axes: { bottom: dateAxis({ label: "Week" }), left: { label: "Reps" }, right: { label: "Weight" } },
+        orientation: "horizontal",
+        axes: { left: dateAxis({ label: "Week" }), value: { label: "Reps" }, secondaryValue: { label: "Weight" } },
         series: [
             { label: "Reps", data: { "2026-11-23": 25 } },
-            { label: "Weight", yAxis: "right", data: [["2026-11-23", 25000]] },
+            { label: "Weight", valueAxis: "secondary", data: [["2026-11-23", 25000]] },
         ],
     });
     if (formatDate("2026-11-23") !== "Nov 23") throw new Error("Wrong offline calendar label");

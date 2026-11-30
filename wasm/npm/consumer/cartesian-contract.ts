@@ -1,6 +1,7 @@
 import {
     barChart, dateAxis, formatDate, lineChart,
-    type CartesianAxes, type CartesianSeries, type SeriesBarOptions, type MultiLineOptions,
+    type BarOrientation, type CartesianAxes, type CartesianSeries, type HorizontalCartesianAxes,
+    type HorizontalSeriesBarOptions, type SeriesBarOptions, type MultiLineOptions, type ValueAxis,
 } from "svgplot-wasm";
 import type {
     barChart as embeddedBars,
@@ -9,6 +10,10 @@ import type {
     formatDate as embeddedFormatDate,
 } from "svgplot-wasm/embedded";
 
+interface DashboardOptions extends SeriesBarOptions {
+    theme: string;
+}
+
 export async function verifyCartesianContract(bars: HTMLElement, lines: HTMLElement) {
     const axes: CartesianAxes = { bottom: dateAxis({ label: "Week" }),
         left: { label: "Reps", tickMode: "integer" }, right: { label: "Weight (lb)" } };
@@ -16,7 +21,7 @@ export async function verifyCartesianContract(bars: HTMLElement, lines: HTMLElem
         { label: "Reps", data: { "2026-11-23": 24, "2026-11-16": 0 } },
         { label: "Weight", data: [["2026-11-23", 6000], ["2026-11-16", 0]], yAxis: "right" },
     ] as const satisfies readonly CartesianSeries[];
-    const options = { title: "Weekly contract", axes, series } satisfies SeriesBarOptions & MultiLineOptions;
+    const options = { title: "Weekly contract", axes, series, theme: "light" } satisfies DashboardOptions & MultiLineOptions;
     const left = await barChart(bars, options);
     const right = await lineChart(lines, options);
     const weeks = Array.from({ length: 12 }, (_, i) => [
@@ -74,6 +79,30 @@ export async function verifyCartesianContract(bars: HTMLElement, lines: HTMLElem
     } finally {
         viewportHost.remove();
         otherHost.remove();
+    }
+    const orientation: BarOrientation = "horizontal";
+    const valueAxis: ValueAxis = "secondary";
+    const horizontalAxes: HorizontalCartesianAxes = {
+        key: dateAxis({ label: "Week" }),
+        bottom: { label: "Reps" },
+        value: { tickMode: "integer" },
+        top: { label: "Weight (lb)" },
+    };
+    const horizontalSeries = [series[0], { label: series[1].label, data: series[1].data, valueAxis }];
+    const horizontalOptions = { orientation, axes: horizontalAxes, series: horizontalSeries } satisfies HorizontalSeriesBarOptions;
+    const horizontal = await barChart(document.createElement("div"), horizontalOptions);
+    const horizontalRegions = horizontal.querySelectorAll(".bar-category-region");
+    if (horizontalRegions.length !== 2 ||
+        !horizontal.querySelector(".axis-top")?.textContent?.includes("Weight (lb)") ||
+        Number(horizontalRegions[0].getAttribute("y")) >= Number(horizontalRegions[1].getAttribute("y"))) {
+        throw new Error("Packed horizontal bars lost their top axis or chronological rows");
+    }
+    const aliasLine = await lineChart(document.createElement("div"), {
+        axes: { key: dateAxis(), value: { label: "Reps" }, secondaryValue: { label: "Weight" } },
+        series: horizontalSeries,
+    });
+    if (!aliasLine.querySelector(".axis-right")?.textContent?.includes("Weight")) {
+        throw new Error("Shared axis roles did not resolve on a line chart");
     }
     return { left, right, label: formatDate("2026-11-23") };
 }

@@ -57,31 +57,68 @@ test("the live example fits a phone and works after a direct visit", async ({ pa
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
 
-test("server export results and the ECharts example match the measured sources", async ({ page }) => {
+test("server export graphs and tables use the same samples at each size", async ({ page, context }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("performance.html");
     const table = page.getByRole("table", { name: "Server-side SVG export medians" });
-    await expect(table.getByRole("row")).toHaveCount(10);
+    const names = ["svgplot-wasm", "ECharts SSR", "D3 + Chromium", "Pygal (CPython)"];
+    const engines = ["svgplot", "echarts", "d3", "pygal"];
     const href = await page.getByRole("link", { name: "Download the server samples." }).getAttribute("href");
     const response = await page.request.get(href!);
     expect(response.ok()).toBe(true);
     const recorded = await response.json();
-    expect(recorded.samples).toHaveLength(315);
-    for (const [engine, name] of Object.entries({ svgplot: "svgplot-wasm", echarts: "ECharts SSR", d3: "D3 + Chromium" })) {
-        for (const size of [100, 1000, 10000]) {
-            const samples = recorded.samples.filter(sample => sample.engine === engine && sample.size === size);
-            expect(samples).toHaveLength(35);
-            expect(samples.every(sample => sample.gzipBytes > 0 && sample.gzipBytes < sample.bytes)).toBe(true);
-            const row = table.getByRole("row").filter({ has: page.getByRole("rowheader", { name, exact: true }) })
-                .filter({ has: page.getByRole("cell", { name: size.toLocaleString("en-US"), exact: true }) });
-            for (const [key, column] of [["bytes", 3], ["gzipBytes", 4]] as const) {
-                const sorted = samples.map(sample => sample[key]).sort((a, b) => a - b);
-                await expect(row.getByRole("cell").nth(column)).toHaveText(sorted[17].toLocaleString("en-US"));
+    expect(recorded.samples).toHaveLength(420);
+
+    const image = await context.newPage();
+    for (const size of [100, 1000, 10000]) {
+        await page.getByLabel("Points per line").selectOption(String(size));
+        await expect(table.getByRole("rowheader")).toHaveText(names);
+        const values = engines.map(engine => {
+            const group = recorded.samples.filter(s => s.engine === engine && s.size === size);
+            expect(group).toHaveLength(35);
+            expect(group.every(s => s.gzipBytes > 0 && s.gzipBytes < s.bytes)).toBe(true);
+            const median = (numbers: number[]) => {
+                numbers.sort((a, b) => a - b);
+                return (numbers[Math.floor((numbers.length - 1) / 2)] + numbers[Math.floor(numbers.length / 2)]) / 2;
+            };
+            return [
+                median(group.filter(s => !s.request).map(s => s.ms)),
+                median(group.filter(s => s.request).map(s => s.ms)),
+                median(group.map(s => s.bytes)), median(group.map(s => s.gzipBytes)),
+            ];
+        });
+        for (const [i, row] of values.entries()) {
+            await expect(table.getByRole("row").nth(i + 1).getByRole("cell")).toHaveText([
+                row[0].toFixed(2), row[1].toFixed(2), row[2].toLocaleString("en-US"), row[3].toLocaleString("en-US"),
+            ]);
+        }
+        const graphs = page.locator(".server-graphs img");
+        await expect(graphs).toHaveCount(3);
+        for (const [i, id] of ["cold", "warm", "size"].entries()) {
+            const src = await graphs.nth(i).getAttribute("src");
+            expect(src).toContain(`/${size}-${id}.svg`);
+            await image.goto(src!);
+            const slots = image.locator(".bar-category-region");
+            await expect(slots).toHaveCount(4);
+            const ys = await slots.evaluateAll(nodes => nodes.map(el => Number(el.getAttribute("y"))));
+            expect(ys.every((y, j) => !j || y > ys[j - 1])).toBe(true);
+            for (const [j, name] of names.entries()) {
+                expect(await image.locator("text").allTextContents()).toContain(name);
+                const titles = await image.locator(`rect.bar[data-category-index="${j}"] title`).allTextContents();
+                const expected = id === "size" ? values[j].slice(2).map(v => v / 1000) : [values[j][i]];
+                expect(titles).toHaveLength(expected.length);
+                for (const [k, title] of titles.entries()) {
+                    expect(Number(title.split(" ").at(-1))).toBeCloseTo(expected[k], 2);
+                }
             }
         }
     }
+    await image.close();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const source = await readFile(new URL("../../wasm/bench/ssr/echarts.mjs", import.meta.url), "utf8");
     const displayed = await page.locator("pre code").filter({ hasText: "chart.renderToSVGString()" }).textContent();
     expect(displayed?.trim()).toBe(source.replaceAll("\r\n", "\n").trim());
+    await expect(page.locator("pre code").filter({ hasText: "def render_line(points):" })).toContainText("chart.render()");
 });
 
 test("performance graphs separate first render and warm redraw for every comparison", async ({ page }) => {

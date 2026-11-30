@@ -1,0 +1,120 @@
+<svg aria-description="Bottom axis: Kilobytes" aria-label="SVG size" role="img" viewBox="-8.0 -57.6 447.9 297.2" xmlns="http://www.w3.org/2000/svg" data-svgplot="svgplot-9">
+	<style type="text/css">@scope ([data-svgplot="svgplot-9"]) {
+
+
+			.bar {
+				fill: var(--svgplot-color);
+			}
+			.legend-label {
+				fill: var(--svgplot-text);
+			}
+			.legend-marker {
+				fill: var(--svgplot-color);
+			}
+			.legend-title {
+				fill: var(--svgplot-text);
+			}
+			.svgplot-color-0 {
+				--svgplot-color: #2563eb;
+			}
+			.svgplot-color-1 {
+				--svgplot-color: #059669;
+			}
+			.value-axis text {
+				fill: var(--svgplot-color);
+			}
+			.value-axis-mark {
+				stroke: var(--svgplot-color);
+				stroke-width: 1.2;
+			}
+			:scope {
+				--svgplot-axis: #374151;
+				--svgplot-background: #ffffff;
+				--svgplot-grid: #e5e7eb;
+				--svgplot-text: #111827;
+			}
+			:where(:scope), svg {
+				background: var(--svgplot-background);
+			}
+			text {
+				fill: var(--svgplot-text);
+				font-family: Arial, sans-serif;
+			}
+			@media (prefers-color-scheme: dark) {
+				:scope {
+					--svgplot-axis: #9ca3af;
+					--svgplot-background: #111827;
+					--svgplot-grid: #374151;
+					--svgplot-text: #f9fafb;
+				}
+			}
+
+
+}</style>
+	<g>
+		<svg height="202.8" viewBox="-32.7 53.4 431.9 202.8" width="431.9" x="0" y="0">
+			<style type="text/css">@scope ([data-svgplot="svgplot-9"]) {
+
+
+					:scope {
+					}
+
+
+}</style>
+			<line class="axis-line" stroke="var(--svgplot-axis)" stroke-width="1.2" x1="72.0" x2="72.0" y1="54.0" y2="214.0"/>
+			<g class="value-axis axis-bottom svgplot-color-0">
+				<line class="value-axis-mark" x1="72.0" x2="392.0" y1="214.0" y2="214.0"/>
+				<line class="grid-line" stroke="var(--svgplot-grid)" stroke-width="1" x1="72.0" x2="72.0" y1="54.0" y2="214.0"/>
+				<line class="value-axis-mark" x1="72.0" x2="72.0" y1="214.0" y2="219.0"/>
+				<text class="x-tick" font-size="11" text-anchor="middle" x="72.0" y="231.0">0</text>
+				<line class="grid-line" stroke="var(--svgplot-grid)" stroke-width="1" x1="178.7" x2="178.7" y1="54.0" y2="214.0"/>
+				<line class="value-axis-mark" x1="178.7" x2="178.7" y1="214.0" y2="219.0"/>
+				<text class="x-tick" font-size="11" text-anchor="middle" x="178.7" y="231.0">1k</text>
+				<line class="grid-line" stroke="var(--svgplot-grid)" stroke-width="1" x1="285.3" x2="285.3" y1="54.0" y2="214.0"/>
+				<line class="value-axis-mark" x1="285.3" x2="285.3" y1="214.0" y2="219.0"/>
+				<text class="x-tick" font-size="11" text-anchor="middle" x="285.3" y="231.0">2k</text>
+				<line class="grid-line" stroke="var(--svgplot-grid)" stroke-width="1" x1="392.0" x2="392.0" y1="54.0" y2="214.0"/>
+				<line class="value-axis-mark" x1="392.0" x2="392.0" y1="214.0" y2="219.0"/>
+				<text class="x-tick" font-size="11" text-anchor="middle" x="392.0" y="231.0">3k</text>
+				<text class="value-axis-title" font-size="13" text-anchor="middle" x="232.0" y="251.0">Kilobytes</text>
+			</g>
+			<text class="bar-label" font-size="11" text-anchor="end" x="63.0" y="78.0">svgplot-wasm</text>
+			<text class="bar-label" font-size="11" text-anchor="end" x="63.0" y="118.0">ECharts SSR</text>
+			<text class="bar-label" font-size="11" text-anchor="end" x="63.0" y="158.0">D3 + Chromium</text>
+			<text class="bar-label" font-size="11" text-anchor="end" x="63.0" y="198.0">Pygal (CPython)</text>
+			<rect class="bar bar-grouped bar-bottom svgplot-color-0" data-category-index="0" data-series-index="0" height="13.2" width="153.7" x="72.0" y="59.6">
+				<title>svgplot-wasm: Raw SVG 1441.244</title>
+			</rect>
+			<rect class="bar bar-grouped bar-bottom svgplot-color-0" data-category-index="1" data-series-index="0" height="13.2" width="227.4" x="72.0" y="99.6">
+				<title>ECharts SSR: Raw SVG 2131.741</title>
+			</rect>
+			<rect class="bar bar-grouped bar-bottom svgplot-color-0" data-category-index="2" data-series-index="0" height="13.2" width="100.9" x="72.0" y="139.6">
+				<title>D3 + Chromium: Raw SVG 945.983</title>
+			</rect>
+			<rect class="bar bar-grouped bar-bottom svgplot-color-0" data-category-index="3" data-series-index="0" height="13.2" width="304.4" x="72.0" y="179.6">
+				<title>Pygal (CPython): Raw SVG 2853.634</title>
+			</rect>
+			<rect class="bar bar-grouped bar-bottom svgplot-color-1" data-category-index="0" data-series-index="1" height="13.2" width="15.4" x="72.0" y="75.2">
+				<title>svgplot-wasm: Gzip 144.674</title>
+			</rect>
+			<rect class="bar bar-grouped bar-bottom svgplot-color-1" data-category-index="1" data-series-index="1" height="13.2" width="14.4" x="72.0" y="115.2">
+				<title>ECharts SSR: Gzip 135.254</title>
+			</rect>
+			<rect class="bar bar-grouped bar-bottom svgplot-color-1" data-category-index="2" data-series-index="1" height="13.2" width="26.2" x="72.0" y="155.2">
+				<title>D3 + Chromium: Gzip 245.429</title>
+			</rect>
+			<rect class="bar bar-grouped bar-bottom svgplot-color-1" data-category-index="3" data-series-index="1" height="13.2" width="52.5" x="72.0" y="195.2">
+				<title>Pygal (CPython): Gzip 492.651</title>
+			</rect>
+			<rect aria-hidden="true" class="bar-category-region" data-category-index="0" data-category-key="svgplot-wasm" fill="none" height="40.0" pointer-events="none" width="320.0" x="72.0" y="54.0"/>
+			<rect aria-hidden="true" class="bar-category-region" data-category-index="1" data-category-key="ECharts SSR" fill="none" height="40.0" pointer-events="none" width="320.0" x="72.0" y="94.0"/>
+			<rect aria-hidden="true" class="bar-category-region" data-category-index="2" data-category-key="D3 + Chromium" fill="none" height="40.0" pointer-events="none" width="320.0" x="72.0" y="134.0"/>
+			<rect aria-hidden="true" class="bar-category-region" data-category-index="3" data-category-key="Pygal (CPython)" fill="none" height="40.0" pointer-events="none" width="320.0" x="72.0" y="174.0"/>
+		</svg>
+		<rect class="legend-marker svgplot-color-0" height="8.4" stroke="none" width="12.0" x="0.0" y="217.6"/>
+		<text class="legend-label" font-size="12" text-anchor="start" x="22.0" y="226.8">Raw SVG</text>
+		<rect class="legend-marker svgplot-color-1" height="8.4" stroke="none" width="12.0" x="88.7" y="217.6"/>
+		<text class="legend-label" font-size="12" text-anchor="start" x="110.7" y="226.8">Gzip</text>
+	</g>
+	<text class="chart-title" font-size="20" font-weight="700" text-anchor="middle" transform="translate(215.9 -27.6)" x="0.0" y="0.0">SVG size</text>
+</svg>

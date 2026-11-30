@@ -1,6 +1,6 @@
 {
   "name": "svgplot",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -18,7 +18,7 @@
     "bench:wasm-line": "node wasm/bench/run.mjs",
     "bench:plot-libraries": "node wasm/bench/run.mjs --libraries",
     "bench:line-updates": "node wasm/bench/run.mjs --updates",
-    "bench:ssr": "node wasm/bench/ssr/run.mjs",
+    "bench:ssr": "node wasm/bench/ssr/run.mjs && node docs/benchmarks/render-server-graphs.mjs",
     "bench:labeled": "node wasm/bench/run.mjs --labeled",
     "bench:bar-updates": "node wasm/bench/run.mjs --bar-updates",
     "bench:segment-updates": "node wasm/bench/run.mjs --segment-updates",

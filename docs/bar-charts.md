@@ -68,3 +68,56 @@ there. A segment wholly outside the range is omitted, and labels and tooltips
 retain the recorded value. An owned numeric or date bottom domain keeps only
 the categories in range, spaced as discrete slots. An explicit category list
 can reserve missing slots.
+
+
+## Horizontal bars and axis aliases
+
+In 2.1, set `orientation: "horizontal"` in TypeScript or call
+`.orientation(BarOrientation::Horizontal)` in C++. The first category appears
+at the top. Orientation works with single-series, grouped and stacked bars.
+A horizontal stack accumulates negative values to the left of zero and
+positive values to the right.
+
+| Axis role | Vertical bars and lines | Horizontal bars |
+| --- | --- | --- |
+| `key` | Bottom | Left |
+| `value` | Left | Bottom |
+| `secondaryValue` (C++ `secondary_value`) | Right | Top |
+
+C++ callers can keep using `ChartOptions` with physical side names.
+Use `CartesianChartOptions` to mix physical sides and axis roles. It records
+which settings you supplied, including an explicit default. For a date key,
+set `options.axes.key.type = svgplot::BottomAxisType::Date`. If you store
+a pointer to an overloaded C++ render function, specify its signature. For
+example, `svgplot::Chart (svgplot::BarChart::*draw)(svgplot::ChartOptions) const = &svgplot::BarChart::render;` selects the original overload.
+
+Use a side when a label belongs at a particular edge. Use a role when it
+should follow the data as the chart changes orientation. In this example,
+`bottom.ticks` and `value.label` configure the same horizontal scale.
+
+```ts
+await barChart(host, {
+    orientation: "horizontal",
+    axes: { bottom: { ticks: 4 }, value: { label: "Seconds" } },
+    series: [{ label: "Duration", data: [["Build", 18], ["Test", 27]] }],
+});
+```
+
+```cpp
+svgplot::CartesianChartOptions options;
+options.axes.bottom.ticks = 4;
+options.axes.value.label = "Seconds";
+svgplot::BarChart()
+    .orientation(svgplot::BarOrientation::Horizontal)
+    .series("Duration", {{"Build", 18}, {"Test", 27}})
+    .render(options).save("duration.svg");
+```
+
+Settings merge property by property before defaults are applied. If both
+selectors explicitly set the same property, their values must agree.
+For example, `bottom.ticks = 4` and `value.ticks = 5` produce an error on a
+horizontal chart. On a vertical chart those settings belong to different axes.
+Assign a series to the secondary scale with `valueAxis: "secondary"`
+or `svgplot::CartesianSeriesStyle{.value_axis = svgplot::ValueAxis::Secondary}`.
+
+[Compare server-side SVG renderers](./performance#server-side-svg-export)

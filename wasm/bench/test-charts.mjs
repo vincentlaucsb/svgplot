@@ -30,6 +30,7 @@ try {
         const y = el => el.querySelector(".line-series").getAttribute("d");
         const texts = () => [...svg.querySelectorAll("text")].map(el => el.textContent);
         function check(condition, message) { if (!condition) throw new Error(message); }
+        check(getComputedStyle(svg).backgroundColor === "rgb(255, 255, 255)", "Mounted chart root did not paint its light background");
         const changed = [[0, -2], [5, 1.2], [20, 2]];
         for (const points of [changed, [[0, -2], [5, 1.6], [20, 2]]]) {
             await lineChart(root, { ...options, data: points });
@@ -57,6 +58,110 @@ try {
         await barChart("aside", { data: [{ label: "Other", value: 4, color: "red" }] });
         check(firstColor === "rgb(85, 102, 119)" && getComputedStyle(svg.querySelector("rect.bar")).fill === firstColor, "Styles leaked between charts");
         // Compare value-only updates and native layout fallbacks with an independent fresh mount.
+        {
+            const host = document.createElement("div");
+            const render = options => barChart(host, options);
+            const normalized = chart => chart.outerHTML.replaceAll(chart.dataset.svgplot, "scope").replace(/>\s+</g, "><");
+            const number = (node, attr) => Number(node.getAttribute(attr));
+            for (const mode of ["simple", "grouped", "stacked"]) {
+                const segments = [{ label: "Gain", value: 5 }, { label: "Loss", value: -3 }];
+                const options = { orientation: "horizontal", mode,
+                    data: mode === "simple" ? segments : [{ label: "Jan", segments }] };
+                const chart = await render(options);
+                const [gain, loss] = chart.querySelectorAll("rect.bar");
+                check(gain && loss &&
+                    Math.abs(number(gain, "x") - number(loss, "x") - number(loss, "width")) < 0.01 &&
+                    number(gain, "width") > number(loss, "width"), "Horizontal signed " + mode + " geometry");
+                if (mode !== "stacked") check(number(gain, "y") < number(loss, "y"), "Horizontal row order");
+                segments[0].value = 9;
+                await render(options);
+                check(chart.querySelector("rect.bar") === gain &&
+                    normalized(chart) === normalized(await barChart(document.createElement("div"), options)),
+                    "Horizontal " + mode + " redraw lost its bar or differed from the fresh renderer");
+                await render({ ...options, orientation: "vertical" });
+                check(chart.querySelector("rect.bar") === gain &&
+                    normalized(chart) === normalized(await barChart(document.createElement("div"), { ...options, orientation: "vertical" })),
+                    "Bar retained stale geometry after switching orientation");
+                host.removeChild(chart);
+            }
+
+            const legacy = {
+                orientation: "horizontal", xLabel: "Hidden row title",
+                axes: { key: { label: false, categories: ["Earlier", "Later"] }, value: { domain: [0, 9] } },
+                data: [{ label: "Later", value: 6 }, { label: "Earlier", value: 3 }],
+            };
+            const legacyChart = await render(legacy);
+            const [earlyMark, lateMark] = legacyChart.querySelectorAll("rect.bar");
+            const earlyRegion = legacyChart.querySelector('.bar-category-region[data-category-key="Earlier"]');
+            check(!legacyChart.textContent.includes("Hidden row title") && number(earlyMark, "width") < number(lateMark, "width"),
+                "Legacy horizontal axes lost an explicit hidden label or key order");
+            earlyRegion.dataset.selected = "true";
+            legacy.axes.key.categories.reverse();
+            await render(legacy);
+            const [reorderedLate, reorderedEarly] = legacyChart.querySelectorAll("rect.bar");
+            check(reorderedEarly === earlyMark && reorderedLate === lateMark &&
+                legacyChart.querySelector('.bar-category-region[data-category-key="Earlier"]') === earlyRegion &&
+                earlyRegion.dataset.selected === "true", "Legacy key order moved identities to the wrong bar or hit region");
+            host.removeChild(legacyChart);
+
+            const axes = {
+                left: { categories: ["Second", "First"], appMetadata: true },
+                key: { categories: ["Second", "First"], label: "Group" },
+                bottom: { domain: [-10, 10] },
+                value: { domain: [-10, 10], label: "Count" },
+                secondaryValue: { domain: [-100, 100], label: "Weight" },
+            };
+            const series = [
+                { label: "Count", color: "teal", data: { First: 8, Second: 2 } },
+                { label: "Weight", color: "purple", data: { First: 0, Second: 30 }, valueAxis: "secondary" },
+            ];
+            const options = { orientation: "horizontal", series, axes };
+            const chart = await render(options);
+            const categories = () => [...chart.querySelectorAll(".bar-category-region")];
+            const [first, next] = categories();
+            check(first.dataset.categoryKey === "Second" && next.dataset.categoryKey === "First" &&
+                number(first, "y") < number(next, "y") && number(first, "x") === number(next, "x"),
+                "Horizontal category regions do not follow the explicit key order");
+            const mark = chart.querySelector('.bar[data-series-index="1"][data-category-index="0"]');
+            check(chart.querySelector(".axis-bottom").textContent.includes("Count") &&
+                chart.querySelector(".axis-top").textContent.includes("Weight") &&
+                number(chart.querySelector('.bar[data-series-index="1"][data-category-index="1"]'), "width") === 0,
+                "Horizontal primary or secondary axis and zero marker were not rendered");
+            const bottomAxis = chart.querySelector(".axis-bottom");
+            const topAxis = chart.querySelector(".axis-top");
+            first.dataset.selected = "true";
+            const before = number(mark, "width");
+            series[1].data.Second = 60;
+            series[1].yAxis = "right";
+            check(await render(options) === chart && number(mark, "width") > before &&
+                chart.querySelector(".axis-bottom") === bottomAxis && chart.querySelector(".axis-top") === topAxis,
+                "Horizontal value-only redraw changed an unchanged axis or did not move its mark");
+            series.reverse();
+            await render(options);
+            check(chart.querySelector('.bar[data-series-index="0"][data-category-index="0"]') === mark &&
+                categories()[0] === first && first.dataset.selected === "true",
+                "Horizontal series reorder lost a mark or category hit target");
+            delete first.dataset.selected;
+            check(normalized(chart) === normalized(await barChart(document.createElement("div"), options)),
+                "Retained horizontal Cartesian marks differ from a fresh renderer");
+
+            const snapshot = chart.outerHTML;
+            for (const [conflict, names] of [
+                [{ ...options, axes: { ...axes, value: { domain: [-9, 9] } } }, ["axes.bottom.domain", "axes.value.domain"]],
+                [{ ...options, axes: { left: { type: "auto" }, key: { type: "category" } } }, ["axes.left.type", "axes.key.type"]],
+                [{ ...options, axes: { top: { label: false }, secondaryValue: { label: "Weight" } } }, ["axes.top.label", "axes.secondaryValue.label"]],
+                [{ ...options, axes: { left: { tickMode: "integer" } } }, ["axes.left.tickMode"]],
+                [{ ...options, axes: { bottom: { type: "category" } } }, ["axes.bottom.type"]],
+                [{ ...options, axes: { right: { label: "Weight" } } }, ["axes.right.label"]],
+                [{ ...options, series: [{ ...series[0], yAxis: "left" }, series[1]] }, ["yAxis", "valueAxis"]],
+                [{ ...options, layout: "stacked" }, []],
+            ]) {
+                let message;
+                try { await render(conflict); } catch (error) { message = error.message; }
+                check(message && names.every(name => message.includes(name)) &&
+                    chart.outerHTML === snapshot, "Axis conflict or mixed stack mutated the live chart");
+            }
+        }
         const barHost = document.createElement("div");
         {
             const { dateAxis, formatDate } = await import("/charts.js");

@@ -126,7 +126,7 @@ try {
         const { line, bars, singleton } = await globalThis.drawOffline();
         const singleChart = new DOMParser().parseFromString(singleton, "image/svg+xml");
         return [line.querySelectorAll(".line-marker").length, line.querySelectorAll(".line-band path").length,
-            bars.querySelectorAll(".bar").length, bars.querySelectorAll(".axis-right").length,
+            bars.querySelectorAll(".bar").length, bars.querySelectorAll(".axis-top").length,
             [...singleChart.querySelectorAll(".y-tick")].map(label => label.textContent)];
     }), [2, 2, 2, 1, ["122.5", "123", "123.5", "124", "124.5"]]);
     assert.deepEqual(requests, [], "Embedded line and bar draws made a network request");

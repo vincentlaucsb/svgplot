@@ -1,6 +1,7 @@
 #include <emscripten/bind.h>
 #include "chart-bindings.hpp"
 #include <array>
+#include <initializer_list>
 
 namespace {
 
@@ -145,9 +146,14 @@ emscripten::val configured_line_update(const emscripten::val& coordinates, const
     }
 }
 
+svgplot::CartesianChartOptions read_chart_axes(const emscripten::val& spec, bool bars, svgplot::BarOrientation orientation);
+
 std::string render_chart(std::string kind, const emscripten::val& spec) {
     try {
-        if (kind == "bar") return browser::render_bars(spec);
+        if (kind == "bar") {
+            const auto options = read_chart_axes(spec, true, browser::bar_orientation(spec));
+            return browser::read_bars(spec).render(options).str();
+        }
         if (kind == "heatmap") return browser::render_heatmap(spec);
         if (kind != "line") throw std::invalid_argument("Unknown chart type");
         return render_series(read_series(spec["series"]), browser::line_axes(spec));
@@ -162,10 +168,6 @@ svgplot::TickMode read_tick_mode(const emscripten::val& item) {
     if (mode == "continuous") return svgplot::TickMode::Continuous;
     if (mode == "auto") return svgplot::TickMode::Auto;
     throw std::invalid_argument("Unknown value axis tick mode");
-}
-
-int read_axis_ticks(const emscripten::val& item) {
-    return item["ticks"].isUndefined() ? 0 : browser::ticks(item, "ticks", 5);
 }
 
 svgplot::TickFormat read_tick_format(const emscripten::val& item) {
@@ -185,46 +187,117 @@ svgplot::Bounds read_numeric_domain(const emscripten::val& domain) {
                                            browser::number(domain[1], "Axis bound")});
 }
 
-svgplot::ValueAxisOptions read_value_axis(const emscripten::val& item) {
-    if (item.isUndefined()) return {};
-    const auto domain = item["domain"];
-    return {browser::label(item, "label"), browser::color(item), read_axis_ticks(item),
-            read_tick_mode(item), domain.isUndefined() ? std::nullopt : std::optional{read_numeric_domain(domain)},
-            read_tick_format(item)};
+svgplot::CartesianValueAxisOptions read_value_axis(const emscripten::val& item) {
+    svgplot::CartesianValueAxisOptions axis;
+    if (!item["label"].isUndefined()) axis.label = browser::label(item, "label");
+    if (!item["color"].isUndefined()) axis.color = browser::color(item);
+    if (!item["ticks"].isUndefined()) axis.ticks = browser::ticks(item, "ticks", 5);
+    if (!item["tickMode"].isUndefined()) axis.tick_mode = read_tick_mode(item);
+    if (!item["domain"].isUndefined()) axis.domain = read_numeric_domain(item["domain"]);
+    if (!item["format"].isUndefined()) axis.format = read_tick_format(item);
+    return axis;
 }
 
-svgplot::CartesianAxes read_cartesian_axes(const emscripten::val& item) {
-    using namespace svgplot;
-    CartesianAxes axes;
-    if (item.isUndefined()) return axes;
-    const auto bottom = item["bottom"];
-    if (!bottom.isUndefined()) {
-        const auto kind = browser::text(bottom, "type", "auto");
-        if (kind == "numeric") axes.bottom.type = BottomAxisType::Numeric;
-        else if (kind == "category") axes.bottom.type = BottomAxisType::Category;
-        else if (kind == "date") axes.bottom.type = BottomAxisType::Date;
-        else if (kind != "auto") throw std::invalid_argument("Unknown bottom axis type");
-        axes.bottom.label = browser::label(bottom, "label");
-        axes.bottom.ticks = read_axis_ticks(bottom);
-        axes.bottom.format = read_tick_format(bottom);
-        const auto domain = bottom["domain"];
-        if (!domain.isUndefined()) {
-            if (browser::length(domain, "Bottom domain") != 2) throw std::invalid_argument("Bottom domain requires two bounds");
-            if (domain[0].typeOf().as<std::string>() == "string" && domain[1].typeOf().as<std::string>() == "string") {
-                axes.bottom.domain = DateBounds{parse_date(domain[0].as<std::string>()), parse_date(domain[1].as<std::string>())};
-            } else {
-                axes.bottom.domain = read_numeric_domain(domain);
-            }
-        }
-        const auto categories = bottom["categories"];
-        if (!categories.isUndefined()) {
-            const auto count = browser::length(categories, "Bottom categories");
-            for (unsigned i = 0; i < count; ++i) axes.bottom.categories.push_back(categories[i].as<std::string>());
+bool equal_axis_fields(const emscripten::val& lhs, const emscripten::val& rhs) {
+    if (lhs.strictlyEquals(rhs)) return true;
+    const auto arrays = emscripten::val::global("Array");
+    if (!arrays.call<bool>("isArray", lhs) || !arrays.call<bool>("isArray", rhs)) return false;
+    const auto count = lhs["length"].as<unsigned>();
+    if (count != rhs["length"].as<unsigned>()) return false;
+    for (unsigned i = 0; i < count; ++i) {
+        if (!lhs[i].strictlyEquals(rhs[i])) return false;
+    }
+    return true;
+}
+
+void reject_axis_fields(const emscripten::val& axes, const char* axis,
+                        std::initializer_list<const char*> fields) {
+    const auto options = axes[axis];
+    if (options.isUndefined()) return;
+    for (const auto field : fields) {
+        if (!options[field].isUndefined()) {
+            throw std::invalid_argument(std::string("Unsupported option axes.") + axis + "." + field);
         }
     }
-    axes.left = read_value_axis(item["left"]);
-    axes.right = read_value_axis(item["right"]);
-    return axes;
+}
+
+emscripten::val merge_axis(const emscripten::val& axes, const char* side, const char* role,
+                           std::initializer_list<const char*> fields) {
+    using emscripten::val;
+    const auto physical = axes[side];
+    const auto logical = axes[role];
+    auto merged = val::object();
+    for (const auto field : fields) {
+        const auto a = physical.isUndefined() ? val::undefined() : physical[field];
+        const auto b = logical.isUndefined() ? val::undefined() : logical[field];
+        if (!a.isUndefined() && !b.isUndefined() && !equal_axis_fields(a, b)) {
+            throw std::invalid_argument(
+                std::string("Conflicting axes.") + side + "." + field + " and axes." + role + "." + field);
+        }
+        if (!a.isUndefined() || !b.isUndefined()) merged.set(field, b.isUndefined() ? a : b);
+    }
+    return merged;
+}
+
+svgplot::CartesianKeyAxisOptions read_key_axis(const emscripten::val& item) {
+    using namespace svgplot;
+    CartesianKeyAxisOptions axis;
+    if (!item["type"].isUndefined()) {
+        const auto kind = browser::text(item, "type");
+        if (kind == "auto") axis.type = BottomAxisType::Auto;
+        else if (kind == "numeric") axis.type = BottomAxisType::Numeric;
+        else if (kind == "category") axis.type = BottomAxisType::Category;
+        else if (kind == "date") axis.type = BottomAxisType::Date;
+        else throw std::invalid_argument("Unknown key axis type");
+    }
+    if (!item["label"].isUndefined()) axis.label = browser::label(item, "label");
+    if (!item["ticks"].isUndefined()) axis.ticks = browser::ticks(item, "ticks", 5);
+    if (!item["format"].isUndefined()) axis.format = read_tick_format(item);
+    const auto domain = item["domain"];
+    if (!domain.isUndefined()) {
+        if (browser::length(domain, "Key domain") != 2) throw std::invalid_argument("Key domain requires two bounds");
+        if (domain[0].typeOf().as<std::string>() == "string" && domain[1].typeOf().as<std::string>() == "string") {
+            axis.domain = DateBounds{parse_date(domain[0].as<std::string>()), parse_date(domain[1].as<std::string>())};
+        } else {
+            axis.domain = read_numeric_domain(domain);
+        }
+    }
+    const auto categories = item["categories"];
+    if (!categories.isUndefined()) {
+        const auto count = browser::length(categories, "Axis categories");
+        std::vector<std::string> labels;
+        labels.reserve(count);
+        for (unsigned i = 0; i < count; ++i) labels.push_back(categories[i].as<std::string>());
+        axis.categories = std::move(labels);
+    }
+    return axis;
+}
+
+svgplot::CartesianChartOptions read_chart_axes(const emscripten::val& spec, bool bars, svgplot::BarOrientation orientation) {
+    using namespace svgplot;
+    CartesianChartOptions options{};
+    static_cast<ChartOptions&>(options) = bars ? browser::axes(spec) : browser::line_axes(spec);
+    const auto axes = spec["axes"];
+    if (axes.isUndefined()) return options;
+    const bool horizontal = orientation == BarOrientation::Horizontal;
+    const auto key_side = horizontal ? "left" : "bottom";
+    const auto value_side = horizontal ? "bottom" : "left";
+    const auto secondary_side = horizontal ? "top" : "right";
+    reject_axis_fields(axes, horizontal ? "right" : "top",
+        {"type", "label", "color", "ticks", "tickMode", "categories", "domain", "format"});
+    for (const auto axis : {key_side, "key"}) reject_axis_fields(axes, axis, {"color", "tickMode"});
+    for (const auto axis : {value_side, secondary_side, "value", "secondaryValue"}) {
+        reject_axis_fields(axes, axis, {"type", "categories"});
+    }
+    const auto key = merge_axis(axes, key_side, "key", {"type", "label", "ticks", "categories", "domain", "format"});
+    const auto value_fields = {"label", "color", "ticks", "tickMode", "domain", "format"};
+    const auto value = merge_axis(axes, value_side, "value", value_fields);
+    const auto secondary = merge_axis(axes, secondary_side, "secondaryValue", value_fields);
+
+    options.axes.key = read_key_axis(key);
+    options.axes.value = read_value_axis(value);
+    options.axes.secondary_value = read_value_axis(secondary);
+    return options;
 }
 
 svgplot::Observation read_observation(const emscripten::val& key, const emscripten::val& value) {
@@ -243,11 +316,16 @@ std::vector<svgplot::CartesianSeries> read_cartesian_series(const emscripten::va
     for (unsigned i = 0; i < count; ++i) {
         const auto item = items[i];
         const auto side = browser::text(item, "yAxis", "left");
-        if (side != "left" && side != "right") throw std::invalid_argument("Unknown value axis");
-        CartesianSeries current{
-            browser::text(item, "label"), {},
-            {browser::color(item), side == "right" ? YAxis::Right : YAxis::Left},
-        };
+        if (side != "left" && side != "right") throw std::invalid_argument("Unknown yAxis");
+        const auto role = browser::text(item, "valueAxis", "primary");
+        if (role != "primary" && role != "secondary") throw std::invalid_argument("Unknown valueAxis");
+        const bool explicit_role = !item["valueAxis"].isUndefined();
+        if (explicit_role && !item["yAxis"].isUndefined() && (side == "right") != (role == "secondary")) {
+            throw std::invalid_argument("Conflicting yAxis and valueAxis");
+        }
+        const bool secondary = explicit_role ? role == "secondary" : side == "right";
+        CartesianSeries current{browser::text(item, "label"), {},
+            {browser::color(item), secondary ? YAxis::Right : YAxis::Left}};
         const auto source = item["data"];
         if (source.instanceof(val::global("Float64Array"))) {
             const auto xy = emscripten::convertJSArrayToNumberVector<double>(source);
@@ -319,12 +397,12 @@ std::string render_series_chart(std::string kind, const emscripten::val& spec) {
     using namespace svgplot;
     try {
         const bool bars = kind == "bar";
-        auto options = bars ? browser::axes(spec) : browser::line_axes(spec);
-        options.axes = read_cartesian_axes(spec["axes"]);
+        const auto orientation = bars ? browser::bar_orientation(spec) : BarOrientation::Vertical;
+        auto options = read_chart_axes(spec, bars, orientation);
         const auto mode = bars ? browser::text(spec, "layout", "grouped") : "grouped";
         if (mode != "grouped" && mode != "stacked") throw std::invalid_argument("Unknown bar layout");
         return detail::render_cartesian(read_cartesian_series(spec["series"], bars), std::move(options),
-            bars, mode == "stacked" ? BarLayout::Stacked : BarLayout::Grouped).str();
+            bars, mode == "stacked" ? BarLayout::Stacked : BarLayout::Grouped, orientation).str();
     } catch (const std::exception& e) {
         emscripten::val::global("Error").new_(std::string(e.what())).throw_();
     }
@@ -335,7 +413,8 @@ emscripten::val bar_update(const emscripten::val& spec, const emscripten::val& p
     using namespace svgplot;
     using emscripten::val;
     try {
-        const auto options = browser::axes(spec);
+        const auto orientation = browser::bar_orientation(spec);
+        const auto options = read_chart_axes(spec, true, orientation);
         const auto values = emscripten::convertJSArrayToNumberVector<double>(packed_values);
         const bool segmented = !row_ends.isUndefined();
         const bool stacked = segmented && browser::text(spec, "mode") == "stacked";
@@ -357,7 +436,8 @@ emscripten::val bar_update(const emscripten::val& spec, const emscripten::val& p
             options.y_tick_mode == TickMode::Auto && std::all_of(values.begin(), values.end(), detail::integral_value));
         const bool integer = mode == TickMode::Integer;
         auto result = val::object();
-        if (previous.isUndefined() || bounds.max != previous["maximum"].as<double>() ||
+        if (orientation == BarOrientation::Horizontal || !spec["axes"].isUndefined() ||
+            previous.isUndefined() || bounds.max != previous["maximum"].as<double>() ||
             bounds.min != previous["minimum"].as<double>() || integer != previous["integer"].as<bool>()) {
             auto frame = val::object();
             frame.set("maximum", bounds.max);

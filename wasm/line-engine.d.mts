@@ -1,4 +1,4 @@
-import type { AxisOptions, LegacyBarChartOptions, HeatmapOptions, MultiLineOptions, SeriesBarOptions } from "./chart-types.js";
+import type { AxisOptions, LegacyBarChartOptions, HeatmapOptions, HorizontalSeriesBarOptions, MultiLineOptions, SeriesBarOptions } from "./chart-types.js";
 type LineUpdate = { svg: string; frame: number[] } | { path: string; origins: string };
 type BarFrame = { minimum: number; maximum: number; integer: boolean };
 export default function createEngine(options?: {
@@ -14,7 +14,7 @@ export default function createEngine(options?: {
     renderChart(kind: "bar", options: LegacyBarChartOptions): string;
     normalizeNumericSeries(series: MultiLineOptions["series"]): Float64Array[] | undefined;
     renderSeriesChart(kind: "line", options: MultiLineOptions): string;
-    renderSeriesChart(kind: "bar", options: SeriesBarOptions): string;
+    renderSeriesChart(kind: "bar", options: SeriesBarOptions | HorizontalSeriesBarOptions): string;
     renderChart(kind: "heatmap", options: HeatmapOptions): string;
     barUpdate(options: LegacyBarChartOptions, values: Float64Array, previous: BarFrame | undefined, ends: Uint32Array | undefined):
         { svg: string; frame: BarFrame; indices?: Uint32Array } | { geometry: string };

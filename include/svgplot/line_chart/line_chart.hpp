@@ -89,7 +89,7 @@ public:
             const bool legacy_numeric = !detail::has_shared_axes(options.axes) &&
                 std::ranges::all_of(cartesian_, [](const auto& item) { return item.style.y_axis == YAxis::Left; }) &&
                 detail::bottom_type(cartesian_, options.axes.bottom) == BottomAxisType::Numeric;
-            if (!legacy_numeric) return detail::render_cartesian(cartesian_, std::move(options), false);
+            if (!legacy_numeric) return detail::render_cartesian(cartesian_, detail::cartesian_chart_options(std::move(options)), false);
             auto resolved = detail::resolve_observations(cartesian_, options.axes.bottom, false);
             std::vector<Series> numeric;
             numeric.reserve(resolved.series.size());
@@ -97,15 +97,27 @@ public:
             return render_legacy(numeric, std::move(options));
         }
         if (detail::has_shared_axes(options.axes)) {
-            std::vector<CartesianSeries> input;
-            input.reserve(series_.size());
-            for (const auto& series : series_) input.push_back(as_cartesian(series));
-            return detail::render_cartesian(input, std::move(options), false);
+            return render_shared(detail::cartesian_chart_options(std::move(options)));
         }
         return render_legacy(series_, std::move(options));
     }
 
+    template <typename Options> requires std::derived_from<Options, CartesianChartOptions>
+    [[nodiscard]] Chart render(Options options) const {
+        detail::merge_base_axis_declarations(options);
+        if (!detail::has_shared_axes(options.axes)) return render(static_cast<ChartOptions&&>(options));
+        return render_shared(std::move(options));
+    }
+
 private:
+    [[nodiscard]] Chart render_shared(CartesianChartOptions options) const {
+        if (!cartesian_.empty()) return detail::render_cartesian(cartesian_, std::move(options), false);
+        std::vector<CartesianSeries> input;
+        input.reserve(series_.size());
+        for (const auto& series : series_) input.push_back(as_cartesian(series));
+        return detail::render_cartesian(input, std::move(options), false);
+    }
+
     [[nodiscard]] static Chart render_legacy(const std::vector<Series>& input, ChartOptions options) {
         SVG::SVG root(SVG::SVGAttrib{{"xmlns", "http://www.w3.org/2000/svg"}});
 
@@ -246,6 +258,13 @@ inline Chart line_chart(const std::vector<Series>& series, ChartOptions options 
     for (const auto& item : series) {
         chart.series(item);
     }
+    return chart.render(std::move(options));
+}
+
+template <typename Options> requires std::derived_from<Options, CartesianChartOptions>
+inline Chart line_chart(const std::vector<Series>& series, Options options) {
+    LineChart chart;
+    for (const auto& item : series) chart.series(item);
     return chart.render(std::move(options));
 }
 

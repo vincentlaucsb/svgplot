@@ -6,6 +6,7 @@ on:
     paths: &docs_paths
       - 'docs/**'
       - 'wasm/bench/ssr/echarts.mjs'
+      - 'wasm/bench/ssr/pygal_worker.py'
       - 'package.json'
       - 'package-lock.json'
       - '.github/workflows/docs.yml'
