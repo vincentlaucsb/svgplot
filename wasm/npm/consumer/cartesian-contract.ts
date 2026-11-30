@@ -1,7 +1,7 @@
 import {
     barChart, dateAxis, formatDate, lineChart,
     type BarOrientation, type CartesianAxes, type CartesianSeries, type HorizontalCartesianAxes,
-    type SeriesBarOptions, type MultiLineOptions, type ValueAxis,
+    type HorizontalSeriesBarOptions, type SeriesBarOptions, type MultiLineOptions, type ValueAxis,
 } from "svgplot-wasm";
 import type {
     barChart as embeddedBars,
@@ -10,6 +10,10 @@ import type {
     formatDate as embeddedFormatDate,
 } from "svgplot-wasm/embedded";
 
+interface DashboardOptions extends SeriesBarOptions {
+    theme: string;
+}
+
 export async function verifyCartesianContract(bars: HTMLElement, lines: HTMLElement) {
     const axes: CartesianAxes = { bottom: dateAxis({ label: "Week" }),
         left: { label: "Reps", tickMode: "integer" }, right: { label: "Weight (lb)" } };
@@ -17,7 +21,7 @@ export async function verifyCartesianContract(bars: HTMLElement, lines: HTMLElem
         { label: "Reps", data: { "2026-11-23": 24, "2026-11-16": 0 } },
         { label: "Weight", data: [["2026-11-23", 6000], ["2026-11-16", 0]], yAxis: "right" },
     ] as const satisfies readonly CartesianSeries[];
-    const options = { title: "Weekly contract", axes, series } satisfies SeriesBarOptions & MultiLineOptions;
+    const options = { title: "Weekly contract", axes, series, theme: "light" } satisfies DashboardOptions & MultiLineOptions;
     const left = await barChart(bars, options);
     const right = await lineChart(lines, options);
     const weeks = Array.from({ length: 12 }, (_, i) => [
@@ -85,7 +89,7 @@ export async function verifyCartesianContract(bars: HTMLElement, lines: HTMLElem
         top: { label: "Weight (lb)" },
     };
     const horizontalSeries = [series[0], { label: series[1].label, data: series[1].data, valueAxis }];
-    const horizontalOptions = { orientation, axes: horizontalAxes, series: horizontalSeries } satisfies SeriesBarOptions;
+    const horizontalOptions = { orientation, axes: horizontalAxes, series: horizontalSeries } satisfies HorizontalSeriesBarOptions;
     const horizontal = await barChart(document.createElement("div"), horizontalOptions);
     const horizontalRegions = horizontal.querySelectorAll(".bar-category-region");
     if (horizontalRegions.length !== 2 ||

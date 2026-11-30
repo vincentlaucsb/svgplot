@@ -104,11 +104,17 @@ export type LegacyBarChartOptions = Omit<AxisOptions, "xTicks"> & OrientedBarAxe
     { mode?: "simple"; data: readonly Bar[] } |
     { mode: "grouped" | "stacked"; data: ReadonlyArray<{ label: string; segments: readonly Bar[] }> }
 );
-export type SeriesBarOptions = AxisOptions & OrientedBarAxes & {
+export interface SeriesBarOptions extends AxisOptions {
     series: readonly CartesianSeries[];
     layout?: "grouped" | "stacked";
-};
-export type BarChartOptions = LegacyBarChartOptions | SeriesBarOptions;
+    orientation?: "vertical";
+    axes?: CartesianAxes;
+}
+export interface HorizontalSeriesBarOptions extends Omit<SeriesBarOptions, "orientation" | "axes"> {
+    orientation: "horizontal";
+    axes?: HorizontalCartesianAxes;
+}
+export type BarChartOptions = LegacyBarChartOptions | SeriesBarOptions | HorizontalSeriesBarOptions;
 export interface HeatmapOptions extends BaseOptions {
     data: ReadonlyArray<{ date: string; value?: number; label?: string; categories?: readonly string[] }>;
     categories?: ReadonlyArray<{ id: string; label?: string; color?: string }>;
