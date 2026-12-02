@@ -148,6 +148,53 @@ inline BarChart read_bars(const val& spec) {
     return chart;
 }
 
+inline std::string render_pie(const val& spec) {
+    PieOptions out;
+    common(spec, out);
+    out.width = numeric_option(spec, "width", out.width);
+    out.height = numeric_option(spec, "height", out.height);
+
+    PieChart chart;
+    const auto mode = text(spec, "valueMode", "values");
+    if (mode == "percent") chart.value_mode(PieValueMode::Percent);
+    else if (mode != "values") throw std::invalid_argument("Unknown pie valueMode");
+    chart.inner_radius(numeric_option(spec, "innerRadius", 0));
+    chart.center_label(text(spec, "centerLabel"));
+
+    const auto total = spec["centerTotal"];
+    if (!total.isUndefined()) {
+        if (total.typeOf().as<std::string>() == "boolean") {
+            chart.center_total(total.as<bool>());
+        } else {
+            if (total.isNull() || total.typeOf().as<std::string>() != "object" ||
+                val::global("Array").call<bool>("isArray", total))
+                throw std::invalid_argument("Expected centerTotal settings or a boolean");
+            PieTotalFormat format;
+            format.scale = numeric_option(total, "scale", format.scale);
+            format.unit = text(total, "unit");
+            if (!total["precision"].isUndefined()) {
+                const auto precision = number(total["precision"], "centerTotal.precision");
+                if (precision < 0 || precision > 15 || std::trunc(precision) != precision)
+                    throw std::invalid_argument("centerTotal.precision must be an integer from 0 to 15");
+                format.precision = static_cast<int>(precision);
+            }
+            chart.center_total().center_total_format(std::move(format));
+        }
+    }
+    const auto slices = spec["slices"];
+    const auto count = length(slices, "Pie slices");
+    for (unsigned i = 0; i < count; ++i) {
+        const auto item = slices[i];
+        if (item.isUndefined() || item.isNull() || item.typeOf().as<std::string>() != "object")
+            throw std::invalid_argument("Expected a pie slice object");
+        if (item["label"].isUndefined()) throw std::invalid_argument("Pie slice label must be a string");
+        auto slice_color = color(item);
+        chart.slice(text(item, "label"), number(item["value"], "Pie slice value"),
+            slice_color.empty() ? std::nullopt : std::optional{std::move(slice_color)});
+    }
+    return chart.render(out).str();
+}
+
 inline std::string render_heatmap(const val& spec) {
     HeatmapOptions out;
     common(spec, out);

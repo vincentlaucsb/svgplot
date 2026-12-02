@@ -1,6 +1,6 @@
 # svgplot
 
-Draw SVG line charts, bar charts, and calendar heatmaps in the browser. The package includes TypeScript declarations and a prebuilt WebAssembly renderer.
+Draw SVG line charts, bars, pies, donuts, and calendar heatmaps in the browser. The package includes TypeScript declarations and a prebuilt WebAssembly renderer.
 
 ```sh
 npm install svgplot-wasm
@@ -28,6 +28,20 @@ await lineChart("#temperature", readings);
 ```
 
 Call `lineChart` again with the same container to update its paths and markers. Each call resolves to the live SVG element. Import `barChart` for simple, grouped or stacked bars and `heatmapChart` for calendar heatmaps.
+
+Use `pieChart` with ordered slices. Set `innerRadius` to draw a donut.
+
+```ts
+import { pieChart } from "svgplot-wasm";
+
+await pieChart("#zones", {
+    slices: [{ label: "Zone 1", value: 20 }, { label: "Zone 2", value: 40 }],
+    innerRadius: 0.65,
+    centerTotal: { unit: "min" },
+});
+```
+
+See the [pie and donut guide](https://vincentlaucsb.github.io/svgplot/pie-charts.html) for percentage inputs and the equivalent C++ API.
 
 The default entry point loads its WASM binary on the first chart call. For
 an offline host, import the same chart functions from `svgplot-wasm/embedded`.

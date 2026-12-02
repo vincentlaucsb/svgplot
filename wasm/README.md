@@ -14,6 +14,8 @@ await lineChart("#temperature", { data: [[8, 14], [12, 19], [16, 17], [20, 13]] 
 
 Use a CSS selector or an HTML element. Each call resolves to the live SVG element. Each container owns its chart, and all containers share a lazily loaded WASM renderer. Supply one nonempty series of finite coordinates as `[x, y]` pairs, `{ x, y }` objects, or an interleaved `Float64Array`. Packed arrays pass directly to the renderer.
 
+Use `pieChart(host, { slices })` for proportional or percentage inputs. The same function draws a donut when you specify an inner radius. [Pie and donut examples](../docs/pie-charts.md)
+
 ### Chart types and labels
 
 ```js

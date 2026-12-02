@@ -615,6 +615,101 @@ try {
         return svg.querySelectorAll(".heatmap-cell").length;
     });
     assert.equal(result, 1);
+    await page.evaluate(async () => {
+        const { pieChart } = await import("/charts.js");
+        const main = document.querySelector("main");
+        const check = (condition, message) => { if (!condition) throw new Error(message); };
+        const options = {
+            title: "Workout <A&B>", innerRadius: 0.55, width: 320, height: 240,
+            centerLabel: "Training", centerTotal: { scale: 1 / 60, precision: 1, unit: "min" },
+            legend: { position: "right", title: "Activities" },
+            slices: [
+                { label: "Run <morning>", color: "blue", value: 120 },
+                { label: "Rest", value: 0 },
+                { label: "Lift", color: "orange", value: 30 },
+            ],
+        };
+        const svg = await pieChart(main, options);
+        check(svg.querySelectorAll(".pie-slice").length === 2, "Only positive slices should have geometry");
+        check(svg.querySelector(".pie-center-total").textContent === "2.5 min" &&
+              svg.querySelector(".pie-center-label").textContent === "Training", "Missing native center content");
+        check(svg.querySelector(".chart-title").textContent === options.title &&
+              svg.querySelector(".legend-label").textContent === options.slices[0].label, "Title or legend text lost");
+        const first = svg.querySelector(".pie-slice");
+        const otherOptions = { ...options, slices: [{ label: "Lift", value: 100, color: "red" }],
+            valueMode: "percent", centerTotal: false };
+        const other = await pieChart("aside", otherOptions);
+        const ring = other.querySelector(".pie-slice");
+        check(ring && (ring.getAttribute("d").match(/A/g) ?? []).length === 4, "A single slice should form a complete ring");
+        const solid = await pieChart(document.createElement("div"), {
+            slices: [{ label: "One", value: 25 }, { label: "Two", value: 75 }],
+            valueMode: "percent", legend: false,
+        });
+        const [quarter, remainder] = solid.querySelectorAll(".pie-slice");
+        check(quarter.querySelector("title").textContent === "One: 25%" &&
+              remainder.querySelector("title").textContent === "Two: 75%" &&
+              (quarter.getAttribute("d").match(/A/g) ?? []).length === 1 &&
+              (remainder.getAttribute("d").match(/A/g) ?? []).length === 2 &&
+              !solid.querySelector(".legend-label"), "Solid percentage wedges or legend visibility are wrong");
+        const probe = document.createElement("div");
+        document.body.append(probe);
+        for (const innerRadius of [0, 0.45]) {
+            for (const values of [[1, 1e-12], [1e-12, 1]]) {
+                const dominantChart = await pieChart(probe, {
+                    slices: values.map(value => ({ label: String(value), value })),
+                    innerRadius, legend: false,
+                });
+                const path = dominantChart.querySelectorAll(".pie-slice")[values.indexOf(1)];
+                check([[-115, 0], [0, 115], [115, 0]].every(([x, y]) => path.isPointInFill(new DOMPoint(x, y))),
+                    "An almost full slice should cover all three sides opposite the seam");
+                check(path.isPointInFill(new DOMPoint(0, 20)) === (innerRadius === 0),
+                    "The almost full slice should preserve the selected opening");
+            }
+        }
+        const fitted = await pieChart(probe, {
+            slices: [{ label: "Run", value: 120 }], legend: false,
+            innerRadius: 0.45, centerTotal: true, centerLabel: "W".repeat(80),
+        });
+        for (const line of fitted.querySelectorAll(".pie-center-label, .pie-center-total")) {
+            const { x, y, width, height } = line.getBBox();
+            const distance = Math.hypot(Math.max(Math.abs(x), Math.abs(x + width)),
+                Math.max(Math.abs(y), Math.abs(y + height)));
+            check(width > 0 && distance <= 72, "Wide center text overlaps the ring");
+        }
+        probe.remove();
+        check(getComputedStyle(first).fill === "rgb(0, 0, 255)" && getComputedStyle(ring).fill === "rgb(255, 0, 0)" &&
+              svg.dataset.svgplot !== other.dataset.svgplot, "Pie charts should have independently scoped styles");
+        const oldGeometry = first.getAttribute("d");
+        const otherMarkup = other.outerHTML;
+        options.slices[0].value = 150;
+        const updated = await pieChart(main, options);
+        const fresh = await pieChart(document.createElement("div"), options);
+        const normalize = node => {
+            const attrs = [...node.attributes].map(({ name, value }) => [name, value]).sort();
+            return JSON.stringify([attrs, node.innerHTML]).replaceAll(node.dataset.svgplot, "scope");
+        };
+        check(updated === svg && updated.querySelector(".pie-slice").getAttribute("d") !== oldGeometry,
+            "Pie redraw did not update the live SVG geometry");
+        check(normalize(updated) === normalize(fresh), "Pie redraw differs from a fresh draw");
+        check(other.outerHTML === otherMarkup, "Pie redraw changed the other host");
+        const before = svg.outerHTML;
+        for (const invalid of [
+            { slices: new Float64Array([100]) }, { slices: new Array(1) }, { slices: [{ value: 100 }] },
+            ...[-1, NaN, Infinity, "100"].map(value => ({ slices: [{ label: "Run", value }] })),
+            { valueMode: "percent", slices: [{ label: "Run", value: 70 }] },
+            { valueMode: "percent", slices: [{ label: "Run", value: 110 }] },
+            { valueMode: "unknown" }, { innerRadius: 1 }, { width: 0 },
+            { centerTotal: { precision: 1.2 } }, { centerTotal: { scale: 0 } },
+        ]) {
+            let rejected = false;
+            try { await pieChart(main, { ...options, ...invalid }); } catch (error) { rejected = error instanceof Error; }
+            check(rejected && svg.outerHTML === before, "Invalid pie options replaced the live chart");
+        }
+        for (const slices of [[], [{ label: "Rest", value: 0 }]]) {
+            await pieChart(main, { ...options, slices, valueMode: "percent" });
+            check(svg.querySelector(".pie-empty") && !svg.querySelector(".pie-slice"), "Missing native pie empty state");
+        }
+    });
     console.log("Chart API, options, retained redraws and cross-chart isolation passed in Chromium", browser.version());
 } finally {
     await browser.close();

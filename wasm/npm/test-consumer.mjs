@@ -71,12 +71,15 @@ try {
     });
     await page.goto(origin + "/demo/");
     await page.locator("#calendar rect.heatmap-cell title", { hasText: "Run" }).first().waitFor({ state: "attached" });
-    for (const [id, title] of [["lines", "Station readings"], ["bars", "Orders"], ["calendar", "Activity"]]) {
+    await page.locator("#pie .pie-center-total").waitFor({ state: "attached" });
+    for (const [id, title] of [["lines", "Station readings"], ["bars", "Orders"], ["calendar", "Activity"], ["pie", "Allocation"]]) {
         const svg = page.locator(`#${id} > svg`);
         assert.equal(await svg.isVisible(), true);
         assert.equal(await svg.locator("text").filter({ hasText: new RegExp("^" + title + "$") }).count(), 1);
     }
     assert.equal(await page.locator("#bars rect.bar").count(), 2);
+    assert.equal(await page.locator("#pie .pie-slice").count(), 2);
+    assert.equal(await page.locator("#pie .pie-center-total").textContent(), "45 min");
     await page.locator("#weekly-bars .bar-right").first().waitFor({ state: "attached" });
     assert.equal(await page.locator("#weekly-bars .bar-category-region").count(), 4);
     assert.equal(await page.locator("#weekly-lines .axis-right").count(), 1);
@@ -116,24 +119,25 @@ try {
     const offlinePage = await offlineContext.newPage();
     const requests = [];
     offlinePage.on("request", request => requests.push(request.url()));
-    await offlinePage.setContent('<div id="lines"></div><div id="bars"></div>');
+    await offlinePage.setContent('<div id="lines"></div><div id="bars"></div><div id="pie"></div>');
     await offlinePage.addScriptTag({ content: `(() => {
         const module = { exports: {} }, exports = module.exports;
         ${embedded}
         globalThis.drawOffline = module.exports.drawOffline;
     })();` });
     assert.deepEqual(await offlinePage.evaluate(async () => {
-        const { line, bars, singleton } = await globalThis.drawOffline();
+        const { line, bars, pie, singleton } = await globalThis.drawOffline();
         const singleChart = new DOMParser().parseFromString(singleton, "image/svg+xml");
         return [line.querySelectorAll(".line-marker").length, line.querySelectorAll(".line-band path").length,
             bars.querySelectorAll(".bar").length, bars.querySelectorAll(".axis-top").length,
+            pie.querySelectorAll(".pie-slice").length,
             [...singleChart.querySelectorAll(".y-tick")].map(label => label.textContent)];
-    }), [2, 2, 2, 1, ["122.5", "123", "123.5", "124", "124.5"]]);
-    assert.deepEqual(requests, [], "Embedded line and bar draws made a network request");
+    }), [2, 2, 2, 1, 1, ["122.5", "123", "123.5", "124", "124.5"]]);
+    assert.deepEqual(requests, [], "Embedded chart draws made a network request");
     await offlineContext.close();
-    console.log("CommonJS embedded line and bar renders passed with networking disabled.");
+    console.log("CommonJS embedded line, bar and pie renders passed with networking disabled.");
     console.log(`Verified ${manifest.name}@${manifest.version} in Chromium ${browser.version()} at /demo/.`);
-    console.log(`Three chart types rendered, all line nodes retained, WASM loaded from ${new URL(wasm.url()).pathname}`);
+    console.log(`Four chart types rendered, all line nodes retained, WASM loaded from ${new URL(wasm.url()).pathname}`);
 } finally {
     await browser?.close();
     if (server?.listening) await new Promise(resolve => server.close(resolve));

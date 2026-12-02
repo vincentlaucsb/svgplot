@@ -1,4 +1,4 @@
-import { barChart, createLineRenderer, dateAxis, formatDate, lineChart, type LineBand } from "svgplot-wasm/embedded";
+import { barChart, createLineRenderer, dateAxis, formatDate, lineChart, pieChart, type LineBand, type PieSlice } from "svgplot-wasm/embedded";
 
 export async function drawOffline() {
     const bands: readonly LineBand[] = [
@@ -16,5 +16,7 @@ export async function drawOffline() {
     if (formatDate("2026-11-23") !== "Nov 23") throw new Error("Wrong offline calendar label");
     const renderer = await createLineRenderer();
     const singleton = renderer.renderLine(new Float64Array([0, 123.5]));
-    return { line, bars, singleton };
+    const slices: readonly PieSlice[] = [{ label: "Strength", value: 100 }];
+    const pie = await pieChart("#pie", { slices, innerRadius: 0.6, valueMode: "percent" });
+    return { line, bars, pie, singleton };
 }

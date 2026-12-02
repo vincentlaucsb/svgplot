@@ -155,6 +155,7 @@ std::string render_chart(std::string kind, const emscripten::val& spec) {
             return browser::read_bars(spec).render(options).str();
         }
         if (kind == "heatmap") return browser::render_heatmap(spec);
+        if (kind == "pie") return browser::render_pie(spec);
         if (kind != "line") throw std::invalid_argument("Unknown chart type");
         return render_series(read_series(spec["series"]), browser::line_axes(spec));
     } catch (const std::exception& e) {
