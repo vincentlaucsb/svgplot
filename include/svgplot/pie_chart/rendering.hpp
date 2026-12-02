@@ -90,11 +90,18 @@ inline void add_pie_point(std::ostream& path, double radius, long double turn) {
     path << radius * std::sin(angle) << ' ' << -radius * std::cos(angle);
 }
 
-inline void add_pie_arc(std::ostream& path, double radius, long double end,
-                        bool large, bool clockwise) {
-    path << " A " << radius << ' ' << radius << " 0 " << (large ? 1 : 0)
-         << ' ' << (clockwise ? 1 : 0) << ' ';
+inline void add_pie_arc(std::ostream& path, double radius, long double end, bool clockwise) {
+    path << " A " << radius << ' ' << radius << " 0 0 " << (clockwise ? 1 : 0) << ' ';
     add_pie_point(path, radius, end);
+}
+
+inline void add_pie_sweep(std::ostream& path, double radius, long double start,
+                          long double end, bool clockwise) {
+    // SVG renderers can treat the endpoints of an almost full arc as coincident.
+    if (std::abs(end - start) > 0.5L) {
+        add_pie_arc(path, radius, (start + end) / 2.0L, clockwise);
+    }
+    add_pie_arc(path, radius, end, clockwise);
 }
 
 inline std::string pie_path(double outer, double inner, long double start,
@@ -107,21 +114,20 @@ inline std::string pie_path(double outer, double inner, long double start,
 
     // An SVG arc with coincident endpoints draws nothing, so a full ring needs two.
     if (whole) {
-        add_pie_arc(path, outer, 0.5L, false, true);
-        add_pie_arc(path, outer, 0.0L, false, true);
+        add_pie_arc(path, outer, 0.5L, true);
+        add_pie_arc(path, outer, 0.0L, true);
         if (inner > 0.0) {
             path << " Z M ";
             add_pie_point(path, inner, 0.0L);
-            add_pie_arc(path, inner, 0.5L, false, false);
-            add_pie_arc(path, inner, 0.0L, false, false);
+            add_pie_arc(path, inner, 0.5L, false);
+            add_pie_arc(path, inner, 0.0L, false);
         }
     } else {
-        const auto large = end - start > 0.5L;
-        add_pie_arc(path, outer, end, large, true);
+        add_pie_sweep(path, outer, start, end, true);
         if (inner > 0.0) {
             path << " L ";
             add_pie_point(path, inner, end);
-            add_pie_arc(path, inner, start, large, false);
+            add_pie_sweep(path, inner, end, start, false);
         } else {
             path << " L 0 0";
         }
@@ -136,13 +142,19 @@ inline void add_pie_center(SVG::Element& plot, double radius, const std::string&
 
     // Fit both lines in the square inscribed in the center opening.
     const auto width = radius * std::numbers::sqrt2;
-    const auto font_size = [&](const std::string& text, double preferred) {
-        return std::min({preferred, width / (total.empty() || label.empty() ? 1.0 : 2.0),
-                         width / legend_text_width(text, 1.0)});
-    };
-    const auto total_size = total.empty() ? 0.0 : font_size(total, 22.0);
-    const auto label_size = label.empty() ? 0.0 : font_size(label, 14.0);
     const auto gap = std::min(4.0, width * 0.1);
+    const auto line_height = total.empty() || label.empty() ? width : (width - gap) / 2.0;
+    const auto font_size = [&](const std::string& text, double preferred, bool bold) {
+        SVG::Text sample(0.0, 0.0, text);
+        sample.set_attr("font-size", "1");
+        if (bold) sample.set_attr("font-weight", "700");
+        const auto bounds = sample.get_bbox();
+        // Leave room for fallback fonts and differences between glyph estimates and shaping.
+        const auto width_per_em = (bounds.x2 - bounds.x1) * 1.2;
+        return std::min({preferred, line_height / 1.4, width / width_per_em});
+    };
+    const auto total_size = total.empty() ? 0.0 : font_size(total, 22.0, true);
+    const auto label_size = label.empty() ? 0.0 : font_size(label, 14.0, false);
     const auto add_line = [&](const std::string& text, double size, double y, const char* css_class) {
         if (size <= 0.0) return;
         auto* line = plot.add_child<SVG::Text>(0.0, y, text);

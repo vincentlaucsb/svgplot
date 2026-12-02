@@ -995,11 +995,11 @@ TEST_CASE("PieChart proportional and exact-percent modes use the intended angles
     svgplot::PieChart chart;
     chart.slices({{"Half", 55}, {"Rest", 45}});
     const auto proportional = chart.render().str();
-    CHECK(proportional.find(" A 160 160 0 1 1 ") != std::string::npos);
+    CHECK(count_occurrences(proportional, " A 160 160 0 0 1 ") == 3);
     CHECK(proportional.find("<title>Half: 55 (55%)</title>") != std::string::npos);
     chart.value_mode(svgplot::PieValueMode::Percent);
     const auto percent = chart.render().str();
-    CHECK(percent.find(" A 160 160 0 1 1 ") != std::string::npos);
+    CHECK(count_occurrences(percent, " A 160 160 0 0 1 ") == 3);
     CHECK(percent.find("<title>Half: 55%</title>") != std::string::npos);
 
     auto tiny_error = svgplot::PieChart{}.value_mode(svgplot::PieValueMode::Percent)

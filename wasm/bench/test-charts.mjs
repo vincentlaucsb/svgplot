@@ -648,8 +648,35 @@ try {
         const [quarter, remainder] = solid.querySelectorAll(".pie-slice");
         check(quarter.querySelector("title").textContent === "One: 25%" &&
               remainder.querySelector("title").textContent === "Two: 75%" &&
-              [...solid.querySelectorAll(".pie-slice")].every(path => (path.getAttribute("d").match(/A/g) ?? []).length === 1) &&
+              (quarter.getAttribute("d").match(/A/g) ?? []).length === 1 &&
+              (remainder.getAttribute("d").match(/A/g) ?? []).length === 2 &&
               !solid.querySelector(".legend-label"), "Solid percentage wedges or legend visibility are wrong");
+        const probe = document.createElement("div");
+        document.body.append(probe);
+        for (const innerRadius of [0, 0.45]) {
+            for (const values of [[1, 1e-12], [1e-12, 1]]) {
+                const dominantChart = await pieChart(probe, {
+                    slices: values.map(value => ({ label: String(value), value })),
+                    innerRadius, legend: false,
+                });
+                const path = dominantChart.querySelectorAll(".pie-slice")[values.indexOf(1)];
+                check([[-115, 0], [0, 115], [115, 0]].every(([x, y]) => path.isPointInFill(new DOMPoint(x, y))),
+                    "An almost full slice should cover all three sides opposite the seam");
+                check(path.isPointInFill(new DOMPoint(0, 20)) === (innerRadius === 0),
+                    "The almost full slice should preserve the selected opening");
+            }
+        }
+        const fitted = await pieChart(probe, {
+            slices: [{ label: "Run", value: 120 }], legend: false,
+            innerRadius: 0.45, centerTotal: true, centerLabel: "W".repeat(80),
+        });
+        for (const line of fitted.querySelectorAll(".pie-center-label, .pie-center-total")) {
+            const { x, y, width, height } = line.getBBox();
+            const distance = Math.hypot(Math.max(Math.abs(x), Math.abs(x + width)),
+                Math.max(Math.abs(y), Math.abs(y + height)));
+            check(width > 0 && distance <= 72, "Wide center text overlaps the ring");
+        }
+        probe.remove();
         check(getComputedStyle(first).fill === "rgb(0, 0, 255)" && getComputedStyle(ring).fill === "rgb(255, 0, 0)" &&
               svg.dataset.svgplot !== other.dataset.svgplot, "Pie charts should have independently scoped styles");
         const oldGeometry = first.getAttribute("d");
