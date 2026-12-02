@@ -2,6 +2,8 @@
 
 #include <svgplot/svgplot.hpp>
 
+#include <array>
+
 #include <cmath>
 #include <cstddef>
 #include <filesystem>
@@ -964,4 +966,108 @@ TEST_CASE("Heatmap chart assigns default colors to configured categories without
     CHECK(svg.find("--svgplot-color: #059669;") != std::string::npos);
     CHECK(svg.find(">Gym</text>") != std::string::npos);
     CHECK(svg.find(">MTB</text>") != std::string::npos);
+}
+
+TEST_CASE("PieChart appends ordered batches and rolls back invalid batches") {
+    using svgplot::PieSlice;
+    svgplot::PieChart chart;
+    chart.slice("Start", 4);
+    const std::array batch{PieSlice{"First", 3, "#336699"}, PieSlice{"Second", 2}};
+    chart.slices(batch).slices({{"Third", 1}, {"Zero", 0}});
+
+    CHECK_THROWS_AS(chart.slices({{"Discarded", 10}, {"Invalid", -1}}), std::invalid_argument);
+    CHECK_THROWS_AS(chart.slice("Infinite", std::numeric_limits<double>::infinity()), std::invalid_argument);
+    CHECK_THROWS_AS(chart.slice({"NaN", std::numeric_limits<double>::quiet_NaN()}), std::invalid_argument);
+
+    const auto svg = chart.render().str();
+    CHECK(count_occurrences(svg, "class=\"pie-slice ") == 4);
+    CHECK(svg.find(">Start</text>") < svg.find(">First</text>"));
+    CHECK(svg.find(">First</text>") < svg.find(">Second</text>"));
+    CHECK(svg.find(">Second</text>") < svg.find(">Third</text>"));
+    CHECK(svg.find(">Third</text>") < svg.find(">Zero</text>"));
+    CHECK(svg.find("--svgplot-color: #336699;") != std::string::npos);
+    CHECK(svg.find("Discarded") == std::string::npos);
+    CHECK(svg.find("<title>Zero") == std::string::npos);
+    CHECK(svg.find("Zero: 0 (0%)") != std::string::npos);
+}
+
+TEST_CASE("PieChart proportional and exact-percent modes use the intended angles") {
+    svgplot::PieChart chart;
+    chart.slices({{"Half", 55}, {"Rest", 45}});
+    const auto proportional = chart.render().str();
+    CHECK(proportional.find(" A 160 160 0 1 1 ") != std::string::npos);
+    CHECK(proportional.find("<title>Half: 55 (55%)</title>") != std::string::npos);
+    chart.value_mode(svgplot::PieValueMode::Percent);
+    const auto percent = chart.render().str();
+    CHECK(percent.find(" A 160 160 0 1 1 ") != std::string::npos);
+    CHECK(percent.find("<title>Half: 55%</title>") != std::string::npos);
+
+    auto tiny_error = svgplot::PieChart{}.value_mode(svgplot::PieValueMode::Percent)
+        .slices({{"A", 0.1}, {"B", 0.2}, {"C", 99.7}});
+    CHECK_NOTHROW(tiny_error.render());
+
+    auto incomplete = svgplot::PieChart{}.value_mode(svgplot::PieValueMode::Percent)
+        .slices({{"A", 0.55}, {"B", 0.45}});
+    CHECK_THROWS_AS(incomplete.render(), std::invalid_argument);
+    auto excess = svgplot::PieChart{}.value_mode(svgplot::PieValueMode::Percent).slice("A", 100.00001);
+    CHECK_THROWS_AS(excess.render(), std::invalid_argument);
+}
+
+TEST_CASE("PieChart single-slice donuts use a full ring and show formatted totals") {
+    svgplot::PieOptions options;
+    options.title = "Zones & time";
+    options.width = 200;
+    options.height = 180;
+    const auto svg = svgplot::PieChart{}.inner_radius(0.62).center_label("Training & recovery")
+        .center_total().center_total_format({.scale = 1.0 / 60.0, .precision = 0, .unit = "min"})
+        .slices({{"Zone <2>", 7200}, {"Zero", 0}})
+        .render(options)
+        .str();
+    CHECK(svg.find("aria-label=\"Zones &amp; time\"") != std::string::npos);
+    CHECK(svg.find("class=\"pie-center-total\"") != std::string::npos);
+    CHECK(svg.find(">120 min</text>") != std::string::npos);
+    CHECK(svg.find(">Training &amp; recovery</text>") != std::string::npos);
+    CHECK(svg.find("<title>Zone &lt;2&gt;: 7200 (100%)</title>") != std::string::npos);
+    CHECK(count_occurrences(svg, "class=\"pie-slice ") == 1);
+    CHECK(count_occurrences(svg, " A ") == 4);
+    CHECK(svg.find("fill-rule=\"evenodd\"") != std::string::npos);
+}
+
+TEST_CASE("PieChart handles empty and extreme finite inputs") {
+    auto chart = svgplot::PieChart{};
+    CHECK(chart.render().str().find(">No data</text>") != std::string::npos);
+    chart.value_mode(svgplot::PieValueMode::Percent).slice("Zero", 0);
+    const auto empty = chart.render().str();
+    CHECK(empty.find("class=\"pie-empty\"") != std::string::npos);
+    CHECK(empty.find("class=\"pie-slice ") == std::string::npos);
+    CHECK(empty.find(">Zero</text>") != std::string::npos);
+
+    constexpr auto largest = std::numeric_limits<double>::max();
+    constexpr auto smallest = std::numeric_limits<double>::denorm_min();
+    const auto extreme = svgplot::PieChart{}.inner_radius(0.5).center_total()
+        .center_total_format({.scale = 0.5}).slices({{"A", largest}, {"B", largest}}).render().str();
+    CHECK(extreme.find("1.79769313486e+308</text>") != std::string::npos);
+    CHECK(count_occurrences(extreme, "class=\"pie-slice ") == 2);
+    const auto unbalanced = svgplot::PieChart{}.slices({{"A", largest}, {"B", smallest}}).render().str();
+    CHECK(unbalanced.find("M 0 -160 A 160 160 0 0 1 0 160 A 160 160 0 0 1 0 -160 Z") !=
+          std::string::npos);
+
+    CHECK_THROWS_AS(chart.inner_radius(1.0), std::invalid_argument);
+    CHECK_THROWS_AS(chart.inner_radius(std::numeric_limits<double>::quiet_NaN()), std::invalid_argument);
+    CHECK_THROWS_AS(chart.center_total_format({.scale = 0}), std::invalid_argument);
+    CHECK_THROWS_AS(chart.center_total_format({.precision = 16}), std::invalid_argument);
+    CHECK_THROWS_AS(chart.render({.width = 0}), std::invalid_argument);
+}
+
+TEST_CASE("PieChart places wrapped top legends above the disk") {
+    svgplot::PieOptions options;
+    options.width = 100;
+    options.height = 100;
+    options.legend.position = svgplot::LegendPosition::Top;
+    const auto svg = svgplot::PieChart{}.slices({{"First", 1}, {"Second", 1}, {"Third", 1}})
+        .render(options).str();
+    CHECK(svg.find("translate(-") != std::string::npos);
+    CHECK(svg.find("nan") == std::string::npos);
+    CHECK(svg.find(">Third</text>") != std::string::npos);
+    CHECK(svg.find("cy=\"45.0\"") != std::string::npos);
 }
