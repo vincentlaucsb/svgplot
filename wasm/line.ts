@@ -1,5 +1,5 @@
 import createEngine from "./line-engine.mjs";
-import type { AxisOptions, Bar, BarChartOptions, BottomAxisOptions, CartesianSeries, HeatmapOptions, LineBand, LineChartOptions, LineData, MultiLineOptions } from "./chart-types.js";
+import type { AxisOptions, Bar, BarChartOptions, BottomAxisOptions, CartesianSeries, HeatmapOptions, LineBand, LineChartOptions, LineData, MultiLineOptions, PieChartOptions } from "./chart-types.js";
 export type * from "./chart-types.js";
 type Engine = Awaited<ReturnType<typeof createEngine>>;
 
@@ -417,6 +417,13 @@ export async function heatmapChart(target: string | HTMLElement, options: Heatma
     const host = chartHost(target);
     const engine = await engineForCharts();
     return installFullChart(host, stateFor(host), engine.renderChart("heatmap", options));
+}
+
+/** Draw a pie or donut chart, updating the existing SVG on redraw. */
+export async function pieChart(target: string | HTMLElement, options: PieChartOptions): Promise<SVGSVGElement> {
+    const host = chartHost(target);
+    const engine = await engineForCharts();
+    return installFullChart(host, stateFor(host), engine.renderChart("pie", options));
 }
 
 function validate(coordinates: Float64Array) {

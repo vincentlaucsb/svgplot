@@ -115,6 +115,29 @@ export interface HorizontalSeriesBarOptions extends Omit<SeriesBarOptions, "orie
     axes?: HorizontalCartesianAxes;
 }
 export type BarChartOptions = LegacyBarChartOptions | SeriesBarOptions | HorizontalSeriesBarOptions;
+export interface PieSlice {
+    label: string;
+    value: number;
+    color?: string;
+}
+export interface PieTotalFormat {
+    /** Multiply the sum by this factor for display. */
+    scale?: number;
+    /** Number of decimal places shown in the total. */
+    precision?: number;
+    unit?: string;
+}
+export interface PieChartOptions extends BaseOptions {
+    slices: readonly PieSlice[];
+    /** Percent slices must total 100 when any slice is positive. */
+    valueMode?: "values" | "percent";
+    /** Ratio of inner to outer radius. Zero produces a solid pie. */
+    innerRadius?: number;
+    centerLabel?: string;
+    centerTotal?: boolean | PieTotalFormat;
+    width?: number;
+    height?: number;
+}
 export interface HeatmapOptions extends BaseOptions {
     data: ReadonlyArray<{ date: string; value?: number; label?: string; categories?: readonly string[] }>;
     categories?: ReadonlyArray<{ id: string; label?: string; color?: string }>;
