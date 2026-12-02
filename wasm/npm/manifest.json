@@ -1,7 +1,7 @@
 {
   "name": "svgplot-wasm",
   "version": "2.2.0",
-  "description": "SVG line charts, bar charts and calendar heatmaps for the browser, powered by C++ and WebAssembly",
+  "description": "SVG line charts, bars, pies, donuts and calendar heatmaps for the browser, powered by C++ and WebAssembly",
   "type": "module",
   "exports": {
     ".": {
