@@ -13,6 +13,7 @@ export default defineConfig({
                 { text: "Getting started", link: "/" },
                 { text: "Line charts", link: "/line-charts" },
                 { text: "Bar charts", link: "/bar-charts" },
+                { text: "Pie and donut charts", link: "/pie-charts" },
                 { text: "Calendar heatmaps", link: "/calendar-heatmaps" },
                 { text: "Performance", link: "/performance" },
             ] },

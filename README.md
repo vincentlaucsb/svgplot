@@ -4,7 +4,7 @@
 
 Simple SVG plots for C++
 
-Link the CMake target `svgplot`, or add `include/` and `third_party/svg/` to the C++ include path. The single-header release bundles both libraries. The [TypeScript interface](wasm/README.md) exposes line charts, bars, and calendar heatmaps in the browser.
+Link the CMake target `svgplot`, or add `include/` and `third_party/svg/` to the C++ include path. The single-header release bundles both libraries. The [TypeScript interface](wasm/README.md) exposes line charts, bars, pies, donuts, and calendar heatmaps in the browser.
 
 The [documentation site](https://vincentlaucsb.github.io/svgplot/) includes live line, bar, and calendar heatmap examples for the published `svgplot-wasm` package, equivalent C++ examples, and server-side and browser benchmarks. To run it locally, use `npm ci`, `npm run docs:setup`, and `npm run docs:dev`. To check the production site, run `npm run docs:build`, `npx playwright install chromium`, and `npm run docs:test`. The site deploys to GitHub Pages after documentation changes pass on `main`.
 
@@ -37,6 +37,12 @@ The [documentation site](https://vincentlaucsb.github.io/svgplot/) includes live
 | --- | --- |
 | [![Working weights for multiple lifts on a shared scale](tests/fixtures/multi_series_line_right.svg)](tests/fixtures/multi_series_line_right.svg) | [![River temperature forecast with two shaded bands and dashed edges](tests/fixtures/line_bands.svg)](tests/fixtures/line_bands.svg) |
 | Follow each lift over time using a shared weight axis and legend. | Follow the forecast line and compare the two shaded temperature ranges. |
+
+### Pie and donut charts
+
+![Weekly training minutes distributed across five heart-rate zones](tests/fixtures/pie-training-zones.svg)
+
+The slices show recorded minutes in each zone. The donut center shows the weekly total. [See the pie and donut API in C++ and TypeScript.](docs/pie-charts.md)
 
 ### Heat Maps
 ![A simple GitHub-style heatmap](tests/fixtures/exercise_log_heatmap.svg)
