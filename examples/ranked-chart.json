@@ -1,0 +1,28 @@
+{
+  "title": "CSV read throughput",
+  "subtitle": "Illustrative benchmark data",
+  "unit": "GB/s",
+  "theme": "auto",
+  "extra_heading": "Peak memory",
+  "rows": [
+    {
+      "label": "csv-parser",
+      "sublabel": "C++",
+      "value": 1.25,
+      "highlight": true,
+      "extra": "128 MiB"
+    },
+    {
+      "label": "Polars",
+      "sublabel": "Rust",
+      "value": 0.91,
+      "extra": "96 MiB"
+    },
+    {
+      "label": "pandas",
+      "sublabel": "Python",
+      "value": 0.48,
+      "extra": "164 MiB"
+    }
+  ]
+}

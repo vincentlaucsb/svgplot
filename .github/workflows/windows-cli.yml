@@ -1,0 +1,58 @@
+name: Windows CLI
+
+on:
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  windows-x64:
+    name: Build and test Windows x64 executable
+    runs-on: windows-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          persist-credentials: false
+
+      - name: Configure CLI
+        run: >
+          cmake -S . -B out/build/cli -A x64
+          -DBUILD_TESTING=OFF -DSVGPLOT_BUILD_CLI=ON
+
+      - name: Build Release executable
+        run: cmake --build out/build/cli --config Release --target svgplot_cli --parallel
+
+      - name: Smoke test the ranked chart example
+        shell: pwsh
+        run: |
+          & ./out/build/cli/Release/svgplot.exe examples/ranked-chart.json out/build/cli/ranked-chart.svg
+          if ($LASTEXITCODE -ne 0) {
+            throw "svgplot.exe exited with code $LASTEXITCODE"
+          }
+          [xml]$chart = Get-Content -Raw out/build/cli/ranked-chart.svg
+          if ($chart.DocumentElement.LocalName -ne 'svg') {
+            throw "Expected an SVG document"
+          }
+          $labels = ($chart.SelectNodes("//*[local-name()='text']") | ForEach-Object InnerText) -join ' '
+          foreach ($expected in @('CSV read throughput', 'csv-parser', 'C++', '128 MiB')) {
+            if (-not $labels.Contains($expected)) {
+              throw "SVG is missing chart text '$expected'"
+            }
+          }
+
+      - name: Upload Windows x64 executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: svgplot-windows-x64
+          path: out/build/cli/Release/svgplot.exe
+          if-no-files-found: error

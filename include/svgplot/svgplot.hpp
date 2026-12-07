@@ -15,6 +15,7 @@
 #pragma once
 
 #include "bar_chart/bar_chart.hpp"
+#include "bar_chart/ranked.hpp"
 #include "bar_chart/types.hpp"
 #include "chart.hpp"
 #include "date.hpp"
