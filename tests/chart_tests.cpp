@@ -1133,6 +1133,48 @@ TEST_CASE("Ranked bars preserve ties and align category labels at the bar origin
     CHECK(svg.find("(prefers-color-scheme: dark)") != std::string::npos);
 }
 
+TEST_CASE("Ranked bars use canvas width added by a wide title or subtitle") {
+    const auto coordinate = [](const std::string& svg, std::string_view element,
+                               std::string_view attribute) {
+        const auto opening = svg.find(element);
+        REQUIRE(opening != std::string::npos);
+        const auto value = svg.find(attribute, opening);
+        REQUIRE(value < svg.find('>', opening));
+        return std::stod(svg.substr(value + attribute.size()));
+    };
+    const auto canvas_width = [&](const std::string& svg) {
+        return coordinate(svg, "<svg", "viewBox=\"0.0 0.0 ");
+    };
+    const auto bar_width = [&](const std::string& svg) {
+        return coordinate(svg, "<rect class=\"ranked-bar\"", " width=\"");
+    };
+
+    svgplot::RankedBarOptions options{.unit = "GB/s"};
+    std::vector<svgplot::RankedBarRow> rows{{"Example", "C++", 5.0}};
+    SECTION("without an extra column") {}
+    SECTION("with an extra column") {
+        options.extra_heading = "Peak memory";
+        rows.front().extra = "128 MiB";
+    }
+    const auto baseline = svgplot::ranked_bar_chart(rows, options).str();
+    const std::string heading(120, 'W');
+    for (auto member : {&svgplot::RankedBarOptions::title, &svgplot::RankedBarOptions::subtitle}) {
+        auto wide_options = options;
+        wide_options.*member = heading;
+        const auto wide = svgplot::ranked_bar_chart(rows, wide_options).str();
+
+        REQUIRE(canvas_width(wide) > canvas_width(baseline));
+        CHECK(bar_width(wide) - bar_width(baseline) == canvas_width(wide) - canvas_width(baseline));
+        CHECK(coordinate(wide, "<rect class=\"ranked-bar\"", " x=\"") ==
+              coordinate(baseline, "<rect class=\"ranked-bar\"", " x=\""));
+        if (!options.extra_heading.empty()) {
+            const auto extra_x = coordinate(wide, "<text class=\"ranked-extra ranked-muted\"", " x=\"");
+            CHECK(extra_x == coordinate(wide, "<text class=\"ranked-extra-heading ranked-muted\"", " x=\""));
+            CHECK(canvas_width(wide) - extra_x == 20.0);
+        }
+    }
+}
+
 TEST_CASE("Ranked bars support fixed palettes, adaptive widths, and input validation") {
     const auto short_svg = svgplot::ranked_bar_chart({{"A", "", 0}}, {.theme = svgplot::Theme::Light}).str();
     const auto long_svg = svgplot::ranked_bar_chart({

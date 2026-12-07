@@ -199,13 +199,16 @@ inline RankedLayout ranked_layout(const std::vector<RankedBarRow>& rows, const R
     const auto header_width = std::max(ranked_text_width(options.title, layout.title_size, true),
                                        ranked_text_width(options.subtitle, layout.value_size));
     layout.bar_origin = layout.padding + category_width + layout.gap;
-    layout.bar_end = layout.bar_origin + 370.0;
+    constexpr auto minimum_bar_width = 370.0;
+    const auto extra_column_width = extra_width > 0.0 ? 2.0 * layout.gap + extra_width : 0.0;
+    const auto space_after_bars = layout.gap + value_width + extra_column_width;
+    layout.width = std::max(layout.bar_origin + minimum_bar_width + space_after_bars + layout.padding,
+                            header_width + 2.0 * layout.padding);
+    layout.extra_end = layout.width - layout.padding;
+    layout.bar_end = layout.extra_end - space_after_bars;
     layout.rows_top = layout.padding + (options.title.empty() ? 0.0 : 34.0)
         + (options.subtitle.empty() ? 0.0 : 22.0) + (options.extra_heading.empty() ? 0.0 : 22.0);
     layout.rows_bottom = layout.rows_top + layout.row_height * static_cast<double>(rows.size());
-    const auto values_end = layout.bar_end + layout.gap + value_width;
-    layout.extra_end = values_end + (extra_width > 0.0 ? 2.0 * layout.gap + extra_width : 0.0);
-    layout.width = std::max(layout.extra_end + layout.padding, header_width + 2.0 * layout.padding);
     return layout;
 }
 
