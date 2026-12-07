@@ -1077,7 +1077,7 @@ TEST_CASE("Ranked bars preserve ties and align category labels at the bar origin
         {"Slow & steady", "Rust", 0.85},
         {"Fast <first>", "C++", 1.24, true, "128 MiB"},
         {"Fast second", "Java", 1.24, false, "96 MiB"},
-        {"Zero", "", 0},
+        {"Zero", "", -0.0},
     };
     const svgplot::RankedBarOptions options{
         .title = "A & B",
@@ -1128,6 +1128,8 @@ TEST_CASE("Ranked bars preserve ties and align category labels at the bar origin
     CHECK(svg.find(">Peak memory</text>") != std::string::npos);
     CHECK(svg.find(">128 MiB</text>") != std::string::npos);
     CHECK(svg.find(">0 GB/s</text>") != std::string::npos);
+    CHECK(svg.find(">-0 GB/s</text>") == std::string::npos);
+    CHECK(svg.find(">-0</text>") == std::string::npos);
     CHECK(svg.find("(prefers-color-scheme: dark)") != std::string::npos);
 }
 

@@ -151,7 +151,11 @@ inline void add_ranked_styles(SVG::SVG& root, Theme theme) {
 inline std::string ranked_value(double value, const std::string& unit) {
     std::ostringstream text;
     text.imbue(std::locale::classic());
-    text << std::setprecision(4) << (value == 0.0 ? 0.0 : value);
+    if (value == 0.0) {
+        text << '0';
+    } else {
+        text << std::setprecision(4) << value;
+    }
     if (!unit.empty()) text << ' ' << unit;
     return text.str();
 }
