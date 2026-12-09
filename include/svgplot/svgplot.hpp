@@ -6,7 +6,7 @@
  |___/ \_/  \__, | .__/|_|\___/ \__|
             |___/|_|
 
-  svgplot for C++ v2.2.0
+  svgplot for C++ v2.3.0
 
   Copyright (c) 2026 Vincent La
   SPDX-License-Identifier: MIT

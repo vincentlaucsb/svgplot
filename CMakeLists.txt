@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.25)
 
-project(svgplot VERSION 2.2.0 LANGUAGES CXX)
+project(svgplot VERSION 2.3.0 LANGUAGES CXX)
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(FetchModules)
