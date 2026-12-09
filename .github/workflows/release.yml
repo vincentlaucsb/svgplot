@@ -102,8 +102,16 @@ jobs:
     with:
       ref: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
 
+  windows-cli:
+    needs: single-header
+    uses: ./.github/workflows/windows-cli.yml
+    permissions:
+      contents: read
+    with:
+      ref: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
+
   publish:
-    needs: [single-header, browser-package]
+    needs: [single-header, browser-package, windows-cli]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -117,6 +125,9 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: svgplot-browser-package
+      - uses: actions/download-artifact@v4
+        with:
+          name: svgplot-windows-x64
       - name: Create release from the merged PR
         if: github.event_name == 'pull_request'
         uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8
@@ -152,7 +163,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: gh release upload "$RELEASE_TAG" svgplot.hpp svgplot-wasm-*.tgz SHA256SUMS --clobber
+        run: gh release upload "$RELEASE_TAG" svgplot.hpp svgplot.exe svgplot-wasm-*.tgz SHA256SUMS --clobber
 
       - name: Publish manually tagged release
         if: github.event_name == 'push'
@@ -160,6 +171,7 @@ jobs:
         with:
           files: |
             svgplot.hpp
+            svgplot.exe
             svgplot-wasm-*.tgz
             SHA256SUMS
           fail_on_unmatched_files: true

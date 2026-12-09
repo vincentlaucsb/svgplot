@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.25)
 
-project(svgplot VERSION 2.2.0 LANGUAGES CXX)
+project(svgplot VERSION 2.3.0 LANGUAGES CXX)
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(FetchModules)
@@ -10,6 +10,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(SVGPLOT_ENABLE_COVERAGE "Enable coverage instrumentation for svgplot tests" OFF)
+option(SVGPLOT_BUILD_CLI "Build the svgplot command-line renderer" OFF)
 
 set(_svg_default "${CMAKE_CURRENT_SOURCE_DIR}/third_party/svg")
 if(DEFINED SVGPLOT_SIBLING_SVG_DIR)
@@ -27,12 +28,6 @@ if(NOT EXISTS "${SVGPLOT_SVG_INCLUDE_DIR}/svg.hpp")
 endif()
 message(STATUS "svgplot backend: ${SVGPLOT_SVG_INCLUDE_DIR}/svg.hpp")
 
-fetch_module(
-    Catch2
-    GIT_REPOSITORY https://github.com/catchorg/Catch2.git
-    GIT_TAG v3.7.1
-)
-
 add_library(svgplot INTERFACE)
 target_include_directories(svgplot INTERFACE
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -40,6 +35,23 @@ target_include_directories(svgplot INTERFACE
     $<INSTALL_INTERFACE:include>
 )
 target_compile_features(svgplot INTERFACE cxx_std_23)
+
+if(SVGPLOT_BUILD_CLI)
+    fetch_module(
+        nlohmann_json
+        GIT_REPOSITORY https://github.com/nlohmann/json.git
+        GIT_TAG 55f93686c01528224f448c19128836e7df245f72 # v3.12.0
+    )
+    add_executable(svgplot_cli cli/main.cpp)
+    set_target_properties(svgplot_cli PROPERTIES OUTPUT_NAME svgplot)
+    if(MSVC)
+        set_property(TARGET svgplot_cli PROPERTY MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+    elseif(MINGW)
+        target_link_options(svgplot_cli PRIVATE -municode)
+    endif()
+    target_link_libraries(svgplot_cli PRIVATE svgplot nlohmann_json::nlohmann_json)
+    install(TARGETS svgplot_cli RUNTIME DESTINATION bin)
+endif()
 
 add_executable(exercise_log_svg examples/exercise_log.cpp)
 target_link_libraries(exercise_log_svg PRIVATE svgplot)
@@ -61,6 +73,11 @@ target_link_libraries(nice_axis_bar_svg PRIVATE svgplot)
 
 include(CTest)
 if(BUILD_TESTING)
+    fetch_module(
+        Catch2
+        GIT_REPOSITORY https://github.com/catchorg/Catch2.git
+        GIT_TAG v3.7.1
+    )
     add_executable(svgplot_tests
         tests/chart_tests.cpp
         tests/cartesian_contract.cpp

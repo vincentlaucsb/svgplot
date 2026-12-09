@@ -1071,3 +1071,138 @@ TEST_CASE("PieChart places wrapped top legends above the disk") {
     CHECK(svg.find(">Third</text>") != std::string::npos);
     CHECK(svg.find("cy=\"45.0\"") != std::string::npos);
 }
+
+TEST_CASE("Ranked bars preserve ties and align category labels at the bar origin") {
+    const std::vector<svgplot::RankedBarRow> rows{
+        {"Slow & steady", "Rust", 0.85},
+        {"Fast <first>", "C++", 1.24, true, "128 MiB"},
+        {"Fast second", "Java", 1.24, false, "96 MiB"},
+        {"Zero", "", -0.0},
+    };
+    const svgplot::RankedBarOptions options{
+        .title = "A & B",
+        .subtitle = "A chart",
+        .unit = "GB/s",
+        .extra_heading = "Peak memory",
+    };
+    const auto svg = svgplot::ranked_bar_chart(rows, options).str();
+    const auto first = svg.find(">Fast &lt;first&gt;</text>");
+    const auto second = svg.find(">Fast second</text>");
+    const auto slow = svg.find(">Slow &amp; steady</text>");
+    const auto zero = svg.find(">Zero</text>");
+    const auto sublabel = svg.find(">C++</text>");
+    REQUIRE(first < sublabel);
+    REQUIRE(sublabel < second);
+    REQUIRE(second < slow);
+    REQUIRE(slow < zero);
+    REQUIRE(zero != std::string::npos);
+
+    const auto attr = [&](std::size_t closing, std::string_view name) {
+        const auto opening = svg.rfind("<text", closing);
+        const auto prefix = " " + std::string(name) + "=\"";
+        const auto where = svg.find(prefix, opening) + prefix.size();
+        REQUIRE(where < closing);
+        return svg.substr(where, svg.find('"', where) - where);
+    };
+    CHECK(attr(first, "x") == attr(sublabel, "x"));
+    CHECK(attr(first, "text-anchor") == "end");
+    CHECK(attr(sublabel, "text-anchor") == "end");
+    const auto zero_tick = svg.find(">0</text>");
+    REQUIRE(zero_tick != std::string::npos);
+    const auto bar = svg.find("<rect class=\"ranked-bar ranked-highlight\"");
+    REQUIRE(bar != std::string::npos);
+    const auto bar_x = svg.find(" x=\"", bar) + 4;
+    const auto bar_end = svg.find('>', bar);
+    REQUIRE(bar_x < bar_end);
+    const auto origin = std::stod(svg.substr(bar_x));
+    CHECK(origin == std::stod(attr(zero_tick, "x")));
+    CHECK(origin - std::stod(attr(first, "x")) == 10.0);
+    CHECK(count_occurrences(svg, "class=\"ranked-grid\"") >= 4);
+    CHECK(std::stod(attr(first, "y")) < std::stod(attr(sublabel, "y")));
+    CHECK(std::stod(attr(first, "font-size")) > std::stod(attr(sublabel, "font-size")));
+    CHECK(count_occurrences(svg, "class=\"ranked-bar ranked-highlight\"") == 1);
+    CHECK(svg.find("aria-label=\"A &amp; B\"") != std::string::npos);
+    CHECK(svg.find("<title>A &amp; B</title>") != std::string::npos);
+    CHECK(svg.find("<desc>A chart") != std::string::npos);
+    CHECK(svg.find("Fast &lt;first&gt; (C++): 1.24 GB/s, Peak memory: 128 MiB") != std::string::npos);
+    CHECK(svg.find(">Peak memory</text>") != std::string::npos);
+    CHECK(svg.find(">128 MiB</text>") != std::string::npos);
+    CHECK(svg.find(">0 GB/s</text>") != std::string::npos);
+    CHECK(svg.find(">-0 GB/s</text>") == std::string::npos);
+    CHECK(svg.find(">-0</text>") == std::string::npos);
+    CHECK(svg.find("(prefers-color-scheme: dark)") != std::string::npos);
+}
+
+TEST_CASE("Ranked bars use canvas width added by a wide title or subtitle") {
+    const auto coordinate = [](const std::string& svg, std::string_view element,
+                               std::string_view attribute) {
+        const auto opening = svg.find(element);
+        REQUIRE(opening != std::string::npos);
+        const auto value = svg.find(attribute, opening);
+        REQUIRE(value < svg.find('>', opening));
+        return std::stod(svg.substr(value + attribute.size()));
+    };
+    const auto canvas_width = [&](const std::string& svg) {
+        return coordinate(svg, "<svg", "viewBox=\"0.0 0.0 ");
+    };
+    const auto bar_width = [&](const std::string& svg) {
+        return coordinate(svg, "<rect class=\"ranked-bar\"", " width=\"");
+    };
+
+    svgplot::RankedBarOptions options{.unit = "GB/s"};
+    std::vector<svgplot::RankedBarRow> rows{{"Example", "C++", 5.0}};
+    SECTION("without an extra column") {}
+    SECTION("with an extra column") {
+        options.extra_heading = "Peak memory";
+        rows.front().extra = "128 MiB";
+    }
+    const auto baseline = svgplot::ranked_bar_chart(rows, options).str();
+    const std::string heading(120, 'W');
+    for (auto member : {&svgplot::RankedBarOptions::title, &svgplot::RankedBarOptions::subtitle}) {
+        auto wide_options = options;
+        wide_options.*member = heading;
+        const auto wide = svgplot::ranked_bar_chart(rows, wide_options).str();
+
+        REQUIRE(canvas_width(wide) > canvas_width(baseline));
+        CHECK(bar_width(wide) - bar_width(baseline) == canvas_width(wide) - canvas_width(baseline));
+        CHECK(coordinate(wide, "<rect class=\"ranked-bar\"", " x=\"") ==
+              coordinate(baseline, "<rect class=\"ranked-bar\"", " x=\""));
+        if (!options.extra_heading.empty()) {
+            const auto extra_x = coordinate(wide, "<text class=\"ranked-extra ranked-muted\"", " x=\"");
+            CHECK(extra_x == coordinate(wide, "<text class=\"ranked-extra-heading ranked-muted\"", " x=\""));
+            CHECK(canvas_width(wide) - extra_x == 20.0);
+        }
+    }
+}
+
+TEST_CASE("Ranked bars support fixed palettes, adaptive widths, and input validation") {
+    const auto short_svg = svgplot::ranked_bar_chart({{"A", "", 0}}, {.theme = svgplot::Theme::Light}).str();
+    const auto long_svg = svgplot::ranked_bar_chart({
+        {"A", std::string(120, 'W'), 0},
+    }, {.theme = svgplot::Theme::Dark}).str();
+    CHECK(short_svg.find("prefers-color-scheme") == std::string::npos);
+    CHECK(long_svg.find("prefers-color-scheme") == std::string::npos);
+    CHECK(short_svg.find("--ranked-background: #ffffff") != std::string::npos);
+    CHECK(long_svg.find("--ranked-background: #111827") != std::string::npos);
+    CHECK(short_svg.find(".ranked-chart.ranked-theme-light") != std::string::npos);
+    CHECK(long_svg.find(".ranked-chart.ranked-theme-dark") != std::string::npos);
+    const auto view_width = [](const std::string& svg) {
+        const std::string prefix = "viewBox=\"0.0 0.0 ";
+        const auto where = svg.find(prefix);
+        REQUIRE(where != std::string::npos);
+        return std::stod(svg.substr(where + prefix.size()));
+    };
+    CHECK(view_width(long_svg) > view_width(short_svg));
+    CHECK_THROWS_AS(svgplot::ranked_bar_chart({}), std::invalid_argument);
+    CHECK_THROWS_AS(svgplot::ranked_bar_chart({{"", "", 0}}), std::invalid_argument);
+    CHECK_THROWS_AS(svgplot::ranked_bar_chart({{"A", "", -1}}), std::invalid_argument);
+    CHECK_THROWS_AS(svgplot::ranked_bar_chart({{"A", "", std::numeric_limits<double>::infinity()}}),
+                    std::invalid_argument);
+    CHECK_THROWS_AS(svgplot::ranked_bar_chart({{"A", "", 0, false, "\x01"}}), std::invalid_argument);
+    CHECK_THROWS_AS(svgplot::ranked_bar_chart({{"A\nB", "", 0}}), std::invalid_argument);
+    CHECK_THROWS_AS(svgplot::ranked_bar_chart({{"\xc0\xaf", "", 0}}), std::invalid_argument);
+    CHECK_THROWS_AS(svgplot::ranked_bar_chart({{"\xed\xa0\x80", "", 0}}), std::invalid_argument);
+    CHECK_THROWS_AS(svgplot::ranked_bar_chart({{"\xf0\x9f", "", 0}}), std::invalid_argument);
+    CHECK(svgplot::ranked_bar_chart({{"\xc3\xa9 \xf0\x9f\x9a\x80", "", 0}}).str()
+              .find(">\xc3\xa9 \xf0\x9f\x9a\x80</text>") != std::string::npos);
+}
