@@ -42,6 +42,57 @@ cmake --build out/build/cli --config Release --target svgplot_cli
  * Dark mode aware
  * Clean SVG output: graphs use CSS variables that may be easily modified
 
+### Chart grids
+
+Use `svgplot::Grid(rows, columns)` to put charts in one responsive SVG.
+The [training example](examples/grid.cpp) nests a comparison of two weeks
+above two daily line charts.
+
+[![Training time by activity and day for two weeks](tests/fixtures/grid.svg)](tests/fixtures/grid.svg)
+
+```cpp
+#include <svgplot/svgplot.hpp>
+
+int main() {
+    svgplot::Grid grid(1, 2);
+    grid(0, 0) = svgplot::bar_chart({{"Running", 90}, {"Cycling", 120}});
+    grid(0, 1) = svgplot::line_chart({{"Minutes", {{1, 30}, {2, 60}, {3, 45}}}});
+    grid.title("Training").gap(20).padding(16).save("training.svg");
+}
+```
+
+Indices start at zero. Assigning a chart or another grid takes a snapshot.
+Unoccupied cells reserve space. Use `grid.place(0, 0, chart).column_span(2)`
+or `.row_span(2)` to span adjacent cells. Rendering rejects overlaps and
+spans outside the grid. By default the rows have equal height and columns
+have equal width. For a wider first column, use `grid.column_weights({2, 1})`.
+Use `row_weights` the same way for heights. Charts keep their aspect ratios.
+
+For side-by-side comparisons, pass horizontal `BarChart` builders directly
+so the grid can align them before rendering.
+
+```cpp
+svgplot::BarChart last, current;
+last.orientation(svgplot::BarOrientation::Horizontal)
+    .bar("Running", 90).bar("Cycling", 120);
+current.orientation(svgplot::BarOrientation::Horizontal)
+    .bar("Running", 140).bar("Cycling", 90);
+svgplot::Grid weeks(1, 2);
+weeks.place(0, 0, last).title("Last week");
+weeks.place(0, 1, current).title("This week");
+weeks.share_y_axis().share_x_scale().save("weeks.svg");
+```
+
+- `share_y_axis()` draws category labels once per grid row. Group and bar
+  labels must match in the same order across that row.
+- `share_x_scale()` gives every panel the same numeric range, including zero.
+- `share_legend()` draws one color key. A given label must use the same
+  color throughout the grid.
+
+These options require a full grid of equally sized horizontal panels built
+with `bar()` or `grouped_bar()`. For a mixed layout, nest that comparison
+in an ordinary grid. Finished charts keep their own axes and legends.
+
 ### Bar Charts
 
 | Grouped, dual-axis | Stacked |
@@ -67,6 +118,32 @@ cmake --build out/build/cli --config Release --target svgplot_cli
 | --- | --- |
 | [![Working weights for multiple lifts on a shared scale](tests/fixtures/multi_series_line_right.svg)](tests/fixtures/multi_series_line_right.svg) | [![River temperature forecast with two shaded bands and dashed edges](tests/fixtures/line_bands.svg)](tests/fixtures/line_bands.svg) |
 | Follow each lift over time using a shared weight axis and legend. | Follow the forecast line and compare the two shaded temperature ranges. |
+
+#### Proportional markers
+
+Use circle area to show a third quantity along a line. In this
+[training example](examples/marker_areas.cpp), height shows distance and
+circle area shows time spent running.
+
+![Two runners' distances by day with circle areas proportional to duration](tests/fixtures/marker-areas.svg)
+
+```cpp
+const svgplot::MarkerScale minutes{60, 9, "min"};
+svgplot::LineChart runs;
+runs.series("Morning", {{1, 6}, {3, 10}, {5, 7}, {7, 14}})
+    .marker_areas({35, 58, 42, 82}, minutes);
+```
+
+Here 60 minutes gives a radius of 9 SVG units. Doubling the duration
+doubles the area. Reuse the same scale across series to compare them.
+Hover over a circle in the standalone SVG to see its value and unit.
+
+Call `marker_areas` after the series it describes. Supply one finite,
+nonnegative value per point in input order. Use zero to hide an individual
+marker or an empty vector to restore fixed markers. For keyed maps, pass
+an ordered sequence of pairs first so each value stays with its point.
+When circles overlap, a separate bar chart can make small differences
+easier to read.
 
 ### Pie and donut charts
 

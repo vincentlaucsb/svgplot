@@ -1,0 +1,269 @@
+<svg aria-label="Training time" role="img" viewBox="0 0 742.0 408.0" xmlns="http://www.w3.org/2000/svg">
+	<style type="text/css">
+		<![CDATA[
+			.grid-label {
+				fill: var(--svgplot-text);
+				font-family: Arial, sans-serif;
+			}
+			:root {
+				--svgplot-axis: #374151;
+				--svgplot-background: #ffffff;
+				--svgplot-grid: #e5e7eb;
+				--svgplot-text: #111827;
+			}
+			@media (prefers-color-scheme: dark) {
+				:root {
+					--svgplot-axis: #9ca3af;
+					--svgplot-background: #111827;
+					--svgplot-grid: #374151;
+					--svgplot-text: #f9fafb;
+				}
+			}
+		]]>
+	</style>
+	<title>Training time</title>
+	<rect fill="var(--svgplot-background)" height="100%" width="100%" />
+	<text class="grid-label" font-size="22" font-weight="700" text-anchor="start" x="16.0" y="38.0">Training time</text>
+	<text class="grid-label" font-size="14" text-anchor="start" x="16.0" y="62.0">Minutes by activity and day</text>
+	<g id="grid-0">
+		<svg aria-label="Chart grid" height="114.0" role="img" viewBox="0 0 710.0 114.0" width="710.0" x="16.0" xmlns="http://www.w3.org/2000/svg" y="72.0">
+			<style type="text/css">
+				<![CDATA[
+					#grid-0 .grid-label {
+						fill: var(--svgplot-text);
+						font-family: Arial, sans-serif;
+					}
+					#grid-0 > svg {
+						--svgplot-axis: #374151;
+						--svgplot-background: #ffffff;
+						--svgplot-grid: #e5e7eb;
+						--svgplot-text: #111827;
+					}
+					@media (prefers-color-scheme: dark) {
+						#grid-0 > svg {
+							--svgplot-axis: #9ca3af;
+							--svgplot-background: #111827;
+							--svgplot-grid: #374151;
+							--svgplot-text: #f9fafb;
+						}
+					}
+				]]>
+			</style>
+			<title>Chart grid</title>
+			<rect fill="var(--svgplot-background)" height="100%" width="100%" />
+			<text class="grid-label" font-size="16" font-weight="700" text-anchor="start" x="110.0" y="20.0">Last week</text>
+			<text class="grid-label" font-size="15" text-anchor="start" x="0.0" y="49.0">Running</text>
+			<rect fill="var(--svgplot-grid)" height="16.0" rx="3" width="240.0" x="110.0" y="36.0" />
+			<rect class="grid-bar" fill="#2563eb" height="16.0" rx="3" width="154.3" x="110.0" y="36.0" />
+			<text class="grid-label" font-size="15" font-weight="700" text-anchor="end" x="400.0" y="49.0">90</text>
+			<text class="grid-label" font-size="15" text-anchor="start" x="0.0" y="77.0">Cycling</text>
+			<rect fill="var(--svgplot-grid)" height="16.0" rx="3" width="240.0" x="110.0" y="64.0" />
+			<rect class="grid-bar" fill="#008577" height="16.0" rx="3" width="205.7" x="110.0" y="64.0" />
+			<text class="grid-label" font-size="15" font-weight="700" text-anchor="end" x="400.0" y="77.0">120</text>
+			<text class="grid-label" font-size="15" text-anchor="start" x="0.0" y="105.0">Swimming</text>
+			<rect fill="var(--svgplot-grid)" height="16.0" rx="3" width="240.0" x="110.0" y="92.0" />
+			<rect class="grid-bar" fill="#d97706" height="16.0" rx="3" width="77.1" x="110.0" y="92.0" />
+			<text class="grid-label" font-size="15" font-weight="700" text-anchor="end" x="400.0" y="105.0">45</text>
+			<text class="grid-label" font-size="16" font-weight="700" text-anchor="start" x="420.0" y="20.0">This week</text>
+			<rect fill="var(--svgplot-grid)" height="16.0" rx="3" width="240.0" x="420.0" y="36.0" />
+			<rect class="grid-bar" fill="#2563eb" height="16.0" rx="3" width="240.0" x="420.0" y="36.0" />
+			<text class="grid-label" font-size="15" font-weight="700" text-anchor="end" x="710.0" y="49.0">140</text>
+			<rect fill="var(--svgplot-grid)" height="16.0" rx="3" width="240.0" x="420.0" y="64.0" />
+			<rect class="grid-bar" fill="#008577" height="16.0" rx="3" width="154.3" x="420.0" y="64.0" />
+			<text class="grid-label" font-size="15" font-weight="700" text-anchor="end" x="710.0" y="77.0">90</text>
+			<rect fill="var(--svgplot-grid)" height="16.0" rx="3" width="240.0" x="420.0" y="92.0" />
+			<rect class="grid-bar" fill="#d97706" height="16.0" rx="3" width="85.7" x="420.0" y="92.0" />
+			<text class="grid-label" font-size="15" font-weight="700" text-anchor="end" x="710.0" y="105.0">50</text>
+		</svg>
+	</g>
+	<g id="grid-1">
+		<svg aria-label="Line chart" height="190.0" role="img" viewBox="-8.0 -8.0 323.3 160.4" width="347.0" x="16.0" xmlns="http://www.w3.org/2000/svg" y="202.0">
+			<style type="text/css">
+				<![CDATA[
+					#grid-1 .line-marker {
+						fill: var(--svgplot-color);
+					}
+					#grid-1 .line-series {
+						fill: none;
+					}
+					#grid-1 .svgplot-color-0 {
+						--svgplot-color: #2563eb;
+					}
+					#grid-1 .value-axis text {
+						fill: var(--svgplot-color);
+					}
+					#grid-1 .value-axis-mark {
+						stroke: var(--svgplot-color);
+						stroke-width: 1.2;
+					}
+					#grid-1 > svg {
+						--svgplot-axis: #374151;
+						--svgplot-background: #ffffff;
+						--svgplot-grid: #e5e7eb;
+						--svgplot-text: #111827;
+					}
+					#grid-1 svg {
+						background: var(--svgplot-background);
+					}
+					#grid-1 text {
+						fill: var(--svgplot-text);
+						font-family: Arial, sans-serif;
+					}
+					@media (prefers-color-scheme: dark) {
+						#grid-1 > svg {
+							--svgplot-axis: #9ca3af;
+							--svgplot-background: #111827;
+							--svgplot-grid: #374151;
+							--svgplot-text: #f9fafb;
+						}
+					}
+				]]>
+			</style>
+			<defs>
+				<clipPath clipPathUnits="userSpaceOnUse" id="grid-1-svgplot-clip-axis-0">
+					<rect height="90.0" width="280.0" x="72.0" y="54.0" />
+				</clipPath>
+				<symbol id="grid-1-svgplot-line-marker" viewBox="0 0 6.4 6.4">
+					<circle cx="3.2" cy="3.2" r="3.2" />
+				</symbol>
+			</defs>
+			<g>
+				<svg height="144.4" viewBox="48.5 46.8 307.3 144.4" width="307.3" x="0" y="0">
+					<style type="text/css">
+						<![CDATA[
+							#grid-1 > svg {
+							}
+						]]>
+					</style>
+					<line class="axis-line" stroke="var(--svgplot-axis)" stroke-width="1.2" x1="72.0" x2="352.0" y1="144.0" y2="144.0" />
+					<g class="value-axis axis-left svgplot-color-0">
+						<line class="value-axis-mark" x1="72.0" x2="72.0" y1="54.0" y2="144.0" />
+						<line class="grid-line" stroke="var(--svgplot-grid)" stroke-width="1" x1="72.0" x2="352.0" y1="144.0" y2="144.0" />
+						<line class="value-axis-mark" x1="72.0" x2="67.0" y1="144.0" y2="144.0" />
+						<text class="y-tick" font-size="11" text-anchor="end" x="63.0" y="148.0">0</text>
+						<line class="grid-line" stroke="var(--svgplot-grid)" stroke-width="1" x1="72.0" x2="352.0" y1="114.0" y2="114.0" />
+						<line class="value-axis-mark" x1="72.0" x2="67.0" y1="114.0" y2="114.0" />
+						<text class="y-tick" font-size="11" text-anchor="end" x="63.0" y="118.0">20</text>
+						<line class="grid-line" stroke="var(--svgplot-grid)" stroke-width="1" x1="72.0" x2="352.0" y1="84.0" y2="84.0" />
+						<line class="value-axis-mark" x1="72.0" x2="67.0" y1="84.0" y2="84.0" />
+						<text class="y-tick" font-size="11" text-anchor="end" x="63.0" y="88.0">40</text>
+						<line class="grid-line" stroke="var(--svgplot-grid)" stroke-width="1" x1="72.0" x2="352.0" y1="54.0" y2="54.0" />
+						<line class="value-axis-mark" x1="72.0" x2="67.0" y1="54.0" y2="54.0" />
+						<text class="y-tick" font-size="11" text-anchor="end" x="63.0" y="58.0">60</text>
+					</g>
+					<text class="x-tick" font-size="11" text-anchor="middle" x="72.0" y="165.0">1</text>
+					<text class="x-tick" font-size="11" text-anchor="middle" x="118.7" y="165.0">2</text>
+					<text class="x-tick" font-size="11" text-anchor="middle" x="165.3" y="165.0">3</text>
+					<text class="x-tick" font-size="11" text-anchor="middle" x="212.0" y="165.0">4</text>
+					<text class="x-tick" font-size="11" text-anchor="middle" x="258.7" y="165.0">5</text>
+					<text class="x-tick" font-size="11" text-anchor="middle" x="305.3" y="165.0">6</text>
+					<text class="x-tick" font-size="11" text-anchor="middle" x="352.0" y="165.0">7</text>
+					<text class="bottom-axis-title" font-size="13" text-anchor="middle" x="212.0" y="186.0">Day</text>
+					<path class="line-series svgplot-color-0" clip-path="url(#grid-1-svgplot-clip-axis-0)" d="M 72.000000 99.000000 L 118.666667 144.000000 L 165.333333 54.000000 L 212.000000 76.500000 L 258.666667 54.000000 L 305.333333 54.000000 L 352.000000 144.000000" data-series-index="0" fill="none" stroke="var(--svgplot-color)" stroke-width="2.4" />
+					<use class="line-marker svgplot-color-0" clip-path="url(#grid-1-svgplot-clip-axis-0)" data-point-index="0" data-series-index="0" height="6.4" href="#grid-1-svgplot-line-marker" width="6.4" x="68.8" y="95.8" />
+					<use class="line-marker svgplot-color-0" clip-path="url(#grid-1-svgplot-clip-axis-0)" data-point-index="1" data-series-index="0" height="6.4" href="#grid-1-svgplot-line-marker" width="6.4" x="115.5" y="140.8" />
+					<use class="line-marker svgplot-color-0" clip-path="url(#grid-1-svgplot-clip-axis-0)" data-point-index="2" data-series-index="0" height="6.4" href="#grid-1-svgplot-line-marker" width="6.4" x="162.1" y="50.8" />
+					<use class="line-marker svgplot-color-0" clip-path="url(#grid-1-svgplot-clip-axis-0)" data-point-index="3" data-series-index="0" height="6.4" href="#grid-1-svgplot-line-marker" width="6.4" x="208.8" y="73.3" />
+					<use class="line-marker svgplot-color-0" clip-path="url(#grid-1-svgplot-clip-axis-0)" data-point-index="4" data-series-index="0" height="6.4" href="#grid-1-svgplot-line-marker" width="6.4" x="255.5" y="50.8" />
+					<use class="line-marker svgplot-color-0" clip-path="url(#grid-1-svgplot-clip-axis-0)" data-point-index="5" data-series-index="0" height="6.4" href="#grid-1-svgplot-line-marker" width="6.4" x="302.1" y="50.8" />
+					<use class="line-marker svgplot-color-0" clip-path="url(#grid-1-svgplot-clip-axis-0)" data-point-index="6" data-series-index="0" height="6.4" href="#grid-1-svgplot-line-marker" width="6.4" x="348.8" y="140.8" />
+				</svg>
+			</g>
+		</svg>
+	</g>
+	<g id="grid-2">
+		<svg aria-label="Line chart" height="190.0" role="img" viewBox="-8.0 -8.0 323.3 160.4" width="347.0" x="379.0" xmlns="http://www.w3.org/2000/svg" y="202.0">
+			<style type="text/css">
+				<![CDATA[
+					#grid-2 .line-marker {
+						fill: var(--svgplot-color);
+					}
+					#grid-2 .line-series {
+						fill: none;
+					}
+					#grid-2 .svgplot-color-0 {
+						--svgplot-color: #008577;
+					}
+					#grid-2 .value-axis text {
+						fill: var(--svgplot-color);
+					}
+					#grid-2 .value-axis-mark {
+						stroke: var(--svgplot-color);
+						stroke-width: 1.2;
+					}
+					#grid-2 > svg {
+						--svgplot-axis: #374151;
+						--svgplot-background: #ffffff;
+						--svgplot-grid: #e5e7eb;
+						--svgplot-text: #111827;
+					}
+					#grid-2 svg {
+						background: var(--svgplot-background);
+					}
+					#grid-2 text {
+						fill: var(--svgplot-text);
+						font-family: Arial, sans-serif;
+					}
+					@media (prefers-color-scheme: dark) {
+						#grid-2 > svg {
+							--svgplot-axis: #9ca3af;
+							--svgplot-background: #111827;
+							--svgplot-grid: #374151;
+							--svgplot-text: #f9fafb;
+						}
+					}
+				]]>
+			</style>
+			<defs>
+				<clipPath clipPathUnits="userSpaceOnUse" id="grid-2-svgplot-clip-axis-0">
+					<rect height="90.0" width="280.0" x="72.0" y="54.0" />
+				</clipPath>
+				<symbol id="grid-2-svgplot-line-marker" viewBox="0 0 6.4 6.4">
+					<circle cx="3.2" cy="3.2" r="3.2" />
+				</symbol>
+			</defs>
+			<g>
+				<svg height="144.4" viewBox="48.5 46.8 307.3 144.4" width="307.3" x="0" y="0">
+					<style type="text/css">
+						<![CDATA[
+							#grid-2 > svg {
+							}
+						]]>
+					</style>
+					<line class="axis-line" stroke="var(--svgplot-axis)" stroke-width="1.2" x1="72.0" x2="352.0" y1="144.0" y2="144.0" />
+					<g class="value-axis axis-left svgplot-color-0">
+						<line class="value-axis-mark" x1="72.0" x2="72.0" y1="54.0" y2="144.0" />
+						<line class="grid-line" stroke="var(--svgplot-grid)" stroke-width="1" x1="72.0" x2="352.0" y1="144.0" y2="144.0" />
+						<line class="value-axis-mark" x1="72.0" x2="67.0" y1="144.0" y2="144.0" />
+						<text class="y-tick" font-size="11" text-anchor="end" x="63.0" y="148.0">0</text>
+						<line class="grid-line" stroke="var(--svgplot-grid)" stroke-width="1" x1="72.0" x2="352.0" y1="114.0" y2="114.0" />
+						<line class="value-axis-mark" x1="72.0" x2="67.0" y1="114.0" y2="114.0" />
+						<text class="y-tick" font-size="11" text-anchor="end" x="63.0" y="118.0">20</text>
+						<line class="grid-line" stroke="var(--svgplot-grid)" stroke-width="1" x1="72.0" x2="352.0" y1="84.0" y2="84.0" />
+						<line class="value-axis-mark" x1="72.0" x2="67.0" y1="84.0" y2="84.0" />
+						<text class="y-tick" font-size="11" text-anchor="end" x="63.0" y="88.0">40</text>
+						<line class="grid-line" stroke="var(--svgplot-grid)" stroke-width="1" x1="72.0" x2="352.0" y1="54.0" y2="54.0" />
+						<line class="value-axis-mark" x1="72.0" x2="67.0" y1="54.0" y2="54.0" />
+						<text class="y-tick" font-size="11" text-anchor="end" x="63.0" y="58.0">60</text>
+					</g>
+					<text class="x-tick" font-size="11" text-anchor="middle" x="72.0" y="165.0">1</text>
+					<text class="x-tick" font-size="11" text-anchor="middle" x="118.7" y="165.0">2</text>
+					<text class="x-tick" font-size="11" text-anchor="middle" x="165.3" y="165.0">3</text>
+					<text class="x-tick" font-size="11" text-anchor="middle" x="212.0" y="165.0">4</text>
+					<text class="x-tick" font-size="11" text-anchor="middle" x="258.7" y="165.0">5</text>
+					<text class="x-tick" font-size="11" text-anchor="middle" x="305.3" y="165.0">6</text>
+					<text class="x-tick" font-size="11" text-anchor="middle" x="352.0" y="165.0">7</text>
+					<text class="bottom-axis-title" font-size="13" text-anchor="middle" x="212.0" y="186.0">Day</text>
+					<path class="line-series svgplot-color-0" clip-path="url(#grid-2-svgplot-clip-axis-0)" d="M 72.000000 84.000000 L 118.666667 76.500000 L 165.333333 69.000000 L 212.000000 144.000000 L 258.666667 69.000000 L 305.333333 76.500000 L 352.000000 69.000000" data-series-index="0" fill="none" stroke="var(--svgplot-color)" stroke-width="2.4" />
+					<use class="line-marker svgplot-color-0" clip-path="url(#grid-2-svgplot-clip-axis-0)" data-point-index="0" data-series-index="0" height="6.4" href="#grid-2-svgplot-line-marker" width="6.4" x="68.8" y="80.8" />
+					<use class="line-marker svgplot-color-0" clip-path="url(#grid-2-svgplot-clip-axis-0)" data-point-index="1" data-series-index="0" height="6.4" href="#grid-2-svgplot-line-marker" width="6.4" x="115.5" y="73.3" />
+					<use class="line-marker svgplot-color-0" clip-path="url(#grid-2-svgplot-clip-axis-0)" data-point-index="2" data-series-index="0" height="6.4" href="#grid-2-svgplot-line-marker" width="6.4" x="162.1" y="65.8" />
+					<use class="line-marker svgplot-color-0" clip-path="url(#grid-2-svgplot-clip-axis-0)" data-point-index="3" data-series-index="0" height="6.4" href="#grid-2-svgplot-line-marker" width="6.4" x="208.8" y="140.8" />
+					<use class="line-marker svgplot-color-0" clip-path="url(#grid-2-svgplot-clip-axis-0)" data-point-index="4" data-series-index="0" height="6.4" href="#grid-2-svgplot-line-marker" width="6.4" x="255.5" y="65.8" />
+					<use class="line-marker svgplot-color-0" clip-path="url(#grid-2-svgplot-clip-axis-0)" data-point-index="5" data-series-index="0" height="6.4" href="#grid-2-svgplot-line-marker" width="6.4" x="302.1" y="73.3" />
+					<use class="line-marker svgplot-color-0" clip-path="url(#grid-2-svgplot-clip-axis-0)" data-point-index="6" data-series-index="0" height="6.4" href="#grid-2-svgplot-line-marker" width="6.4" x="348.8" y="65.8" />
+				</svg>
+			</g>
+		</svg>
+	</g>
+</svg>

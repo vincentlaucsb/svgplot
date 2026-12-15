@@ -27,6 +27,17 @@ namespace svgplot {
 
 class LineChart {
 public:
+    /// Size markers on the last ordered series by area. Supply one
+    /// nonnegative value per point. Zero hides a marker, and an empty
+    /// vector restores fixed-size markers.
+    LineChart& marker_areas(std::vector<double> values, MarkerScale scale = {}) {
+        if (series_.empty() && cartesian_.empty())
+            throw std::invalid_argument("Add a line series before setting marker areas");
+        auto& areas = cartesian_.empty() ? series_.back().marker_areas : cartesian_.back().marker_areas;
+        areas = {std::move(values), std::move(scale)};
+        return *this;
+    }
+
     LineChart& series(std::string label, std::vector<Point> points, SeriesStyle style = {}) {
         return series(Series{std::move(label), std::move(points), std::move(style.color), {}, style.y_axis});
     }
@@ -165,7 +176,7 @@ private:
 
         constexpr auto marker_radius = detail::line_marker_radius;
         constexpr auto marker_size = marker_radius * 2.0;
-        detail::size_line_plot(plot, data_bounds, scales.x, scales.y, marker_radius);
+        detail::size_line_plot(plot, data_bounds, scales.x, scales.y, data_bounds.marker_radius);
         const auto marker_symbol_id = "svgplot-line-marker";
         auto* marker_symbol = root.defs()->symbol(marker_symbol_id);
         const auto marker_href = marker_symbol->href();
@@ -221,6 +232,10 @@ private:
             path->class_list().add("line-series").add(color_class);
             path->set_attr("d", detail::line_path_data(s.points, scales));
 
+            if (!s.marker_areas.values.empty()) {
+                detail::draw_area_markers(plot, s, i, scales.x, scales.y, color_class, {});
+                continue;
+            }
             const SVG::SVGAttrib marker_attributes{
                 {"class", "line-marker " + color_class}, {"href", marker_href},
                 {"width", marker_dimension}, {"height", marker_dimension},
@@ -246,6 +261,7 @@ private:
     static CartesianSeries as_cartesian(Series series) {
         auto result = detail::point_series(std::move(series.label), series.points, {std::move(series.color), series.y_axis});
         result.bands = std::move(series.bands);
+        result.marker_areas = std::move(series.marker_areas);
         return result;
     }
 

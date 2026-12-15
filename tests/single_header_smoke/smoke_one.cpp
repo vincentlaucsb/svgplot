@@ -6,5 +6,9 @@ int smoke_one() {
     const auto chart = svgplot::line_chart({
         {"A", {{1.0, 2.0}, {2.0, 3.0}}, "#123456"},
     }, options);
-    return chart.str().empty() ? 1 : 0;
+    svgplot::Grid grid(1, 2);
+    grid(0, 0) = chart;
+    grid(0, 1) = svgplot::LineChart().series("B", {{1, 2}, {2, 3}})
+        .marker_areas({25, 100}, {100, 8, "MiB"}).render();
+    return grid.str().empty() ? 1 : 0;
 }

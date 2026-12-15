@@ -16,17 +16,43 @@
 
 namespace svgplot::detail {
 
+inline constexpr double line_marker_radius = 3.2;
+
 struct LineDataBounds {
     Bounds x;
     Bounds y;
+    double marker_radius = line_marker_radius;
 };
 
-inline constexpr double line_marker_radius = 3.2;
+inline double area_radius(const MarkerScale& scale, double value) {
+    // Separate square roots keep the intermediate ratio in range.
+    return scale.radius * (std::sqrt(value) / std::sqrt(scale.value));
+}
+
+inline double marker_padding(const Series& series) {
+    const auto& [values, scale] = series.marker_areas;
+    if (values.empty()) return line_marker_radius;
+    if (values.size() != series.points.size())
+        throw std::invalid_argument("Expected one marker area per line point");
+    if (!(scale.value > 0 && scale.radius > 0 && std::isfinite(scale.value) && std::isfinite(scale.radius)))
+        throw std::invalid_argument("Marker reference value and radius must be positive and finite");
+    double maximum = 0;
+    for (double value : values) {
+        if (value < 0 || !std::isfinite(value))
+            throw std::invalid_argument("Marker areas must be finite and nonnegative");
+        maximum = std::max(maximum, value);
+    }
+    const double radius = area_radius(scale, maximum);
+    if (!std::isfinite(2 * radius)) throw std::invalid_argument("Marker diameter exceeds the numeric range");
+    // Include the outline and round outwards before the viewport is serialized.
+    return std::ceil(radius + 1);
+}
 
 inline LineDataBounds point_bounds(const std::vector<Series>& series) {
     constexpr Bounds empty{std::numeric_limits<double>::max(), std::numeric_limits<double>::lowest()};
     LineDataBounds bounds{empty, empty};
     for (const auto& s : series) {
+        bounds.marker_radius = std::max(bounds.marker_radius, marker_padding(s));
         for (const auto& p : s.points) {
             bounds.x.min = std::min(bounds.x.min, p.x);
             bounds.x.max = std::max(bounds.x.max, p.x);
