@@ -253,6 +253,7 @@ struct AxisPlan {
     Bounds data{std::numeric_limits<double>::infinity(), -std::numeric_limits<double>::infinity()};
     Bounds domain;
     Bounds markers{std::numeric_limits<double>::infinity(), -std::numeric_limits<double>::infinity()};
+    double marker_radius = line_marker_radius;
     std::string color;
     std::string label;
     std::vector<AxisTick> ticks;
@@ -272,6 +273,7 @@ inline std::array<AxisPlan, 2> plan_value_axes(const ResolvedObservations& data,
     for (std::size_t index = 0; index < data.series.size(); ++index) {
         const auto& [series, side] = data.series[index];
         auto& axis = axes[axis_index(side)];
+        if (!bars) axis.marker_radius = std::max(axis.marker_radius, marker_padding(series));
         if (!axis.active) axis.color = palette::series_color(series.color, index);
         axis.active = true;
         for (const auto& point : series.points) {
@@ -616,6 +618,27 @@ inline void draw_bar_category_regions(SVG::SVG& plot, const ResolvedObservations
     }
 }
 
+inline void draw_area_markers(SVG::SVG& plot, const Series& series, std::size_t index,
+                              const LinearScale& x, const LinearScale& y,
+                              const std::string& color, const std::string& clip) {
+    const auto& [values, scale] = series.marker_areas;
+    for (std::size_t j = 0; j < values.size(); ++j) {
+        if (values[j] == 0) continue;
+        const auto& point = series.points[j];
+        auto* marker = plot.add_child<SVG::Circle>(x.map(point.x), y.map(point.y), area_radius(scale, values[j]));
+        const auto value = observed_number(values[j]);
+        marker->set_attrs({
+            {"class", "line-marker " + color}, {"fill-opacity", "0.24"},
+            {"stroke", "var(--svgplot-color)"}, {"stroke-width", "1.6"},
+            {"data-series-index", std::to_string(index)}, {"data-point-index", std::to_string(j)},
+            {"data-marker-value", value},
+        });
+        if (!clip.empty()) marker->set_attr("clip-path", clip);
+        marker->add_child<SVG::Title>(series.label + " (" + observed_number(point.y) + ") " +
+                                      value + (scale.unit.empty() ? "" : " " + scale.unit));
+    }
+}
+
 inline void draw_shared_lines(SVG::SVG& root, SVG::SVG& plot, const ResolvedObservations& data,
                               const LinearScale& x, const std::array<LinearScale, 2>& scales,
                               CssColorRegistry& registry, const std::vector<std::string>& colors,
@@ -660,6 +683,10 @@ inline void draw_shared_lines(SVG::SVG& root, SVG::SVG& plot, const ResolvedObse
             {"stroke", color}, {"stroke-width", "2.4"}, {"fill", "none"},
             {"d", line_path_data(series.points, {x, y, TickMode::Auto})}, {"data-series-index", std::to_string(i)},
         });
+        if (!series.marker_areas.values.empty()) {
+            draw_area_markers(plot, series, i, x, y, colors[i], clip[axis_index(side)]);
+            continue;
+        }
         for (std::size_t j = 0; j < series.points.size(); ++j) {
             const auto& point = series.points[j];
             auto* marker = plot.add_child<SVG::Use>(SVG::SVGAttrib{
@@ -891,19 +918,20 @@ inline Chart render_resolved_cartesian(const ResolvedObservations& data, Cartesi
         draw_bars(plot, data, scales, layout, colors, mode, axes, horizontal, registry, root);
         draw_bar_category_regions(plot, data, layout, horizontal);
     } else if (!bars) {
+        const double radius = std::max(axes[0].marker_radius, axes[1].marker_radius);
         const auto marker_x = data.exact_bottom
-            ? Bounds{layout.plot_left, layout.plot_right} : marker_extent(*x, data.x_extent, line_marker_radius);
+            ? Bounds{layout.plot_left, layout.plot_right} : marker_extent(*x, data.x_extent, radius);
         std::array<std::string, 2> clip;
         for (std::size_t i = 0; i < axes.size(); ++i) {
             if (!std::isfinite(axes[i].markers.min)) continue;
             const auto marker_y = axes[i].exact
-                ? Bounds{layout.plot_top, layout.plot_bottom} : marker_extent(scales[i], axes[i].markers, line_marker_radius);
+                ? Bounds{layout.plot_top, layout.plot_bottom} : marker_extent(scales[i], axes[i].markers, radius);
             plot_box = plot_box + SVG::Element::BoundingBox{marker_x.min, marker_x.max, marker_y.min, marker_y.max};
             if (data.exact_bottom || axes[i].exact) {
                 const auto clip_x = data.exact_bottom ? marker_x
-                    : Bounds{marker_x.min - line_marker_radius, marker_x.max + line_marker_radius};
+                    : Bounds{marker_x.min - radius, marker_x.max + radius};
                 const auto clip_y = axes[i].exact ? marker_y
-                    : Bounds{layout.plot_top - line_marker_radius * 2, layout.plot_bottom + line_marker_radius * 2};
+                    : Bounds{layout.plot_top - radius * 2, layout.plot_bottom + radius * 2};
                 clip[i] = register_cartesian_clip(root, clip_x, clip_y, i);
             }
         }

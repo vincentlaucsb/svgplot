@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.25)
 
-project(svgplot VERSION 2.3.0 LANGUAGES CXX)
+project(svgplot VERSION 2.4.0 LANGUAGES CXX)
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(FetchModules)
@@ -70,6 +70,12 @@ target_link_libraries(monthly_bar_svg PRIVATE svgplot)
 
 add_executable(nice_axis_bar_svg examples/nice_axis_bar.cpp)
 target_link_libraries(nice_axis_bar_svg PRIVATE svgplot)
+
+add_executable(grid_svg examples/grid.cpp)
+target_link_libraries(grid_svg PRIVATE svgplot)
+
+add_executable(marker_areas_svg examples/marker_areas.cpp)
+target_link_libraries(marker_areas_svg PRIVATE svgplot)
 
 include(CTest)
 if(BUILD_TESTING)

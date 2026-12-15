@@ -24,6 +24,7 @@ struct CartesianSeries {
     SeriesStyle style{};
     bool mapping = false;
     std::vector<LineBand> bands{};
+    MarkerAreas marker_areas{};
 };
 
 namespace detail {
@@ -263,6 +264,7 @@ inline ResolvedObservations resolve_observations(const std::vector<CartesianSeri
     result.series.reserve(input.size());
     for (const auto& item : input) {
         ResolvedSeries output{{item.label, {}, item.style.color, item.bands}, item.style.y_axis};
+        output.series.marker_areas = item.marker_areas;
         output.series.points.reserve(item.observations.size());
         std::set<double> unique;
         for (const auto& observation : item.observations) {
@@ -301,6 +303,7 @@ inline ResolvedObservations resolve_observations(const std::vector<CartesianSeri
         }
         if (item.mapping) {
             if (!item.bands.empty()) throw std::invalid_argument("Line bands require ordered observations");
+            if (!item.marker_areas.values.empty()) throw std::invalid_argument("Marker areas require ordered observations");
             std::ranges::sort(output.series.points, {}, &Point::x);
         }
         result.series.push_back(std::move(output));

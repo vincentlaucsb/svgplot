@@ -28,6 +28,7 @@ public:
     }
 
 private:
+    friend class Grid;
     SVG::SVG svg_;
 };
 

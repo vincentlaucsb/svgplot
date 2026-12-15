@@ -31,8 +31,8 @@
 namespace svgplot {
 
 class BarChart {
-public:
-private:
+    friend class Grid;
+
     BarChart& add_cartesian(CartesianSeries value) {
         if (!bars_.empty() || !groups_.empty() || !stacks_.empty()) {
             throw std::invalid_argument("bar chart cannot mix series with legacy rows");

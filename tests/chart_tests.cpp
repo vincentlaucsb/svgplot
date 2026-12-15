@@ -11,6 +11,7 @@
 #include <initializer_list>
 #include <iterator>
 #include <limits>
+#include <map>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -1205,4 +1206,191 @@ TEST_CASE("Ranked bars support fixed palettes, adaptive widths, and input valida
     CHECK_THROWS_AS(svgplot::ranked_bar_chart({{"\xf0\x9f", "", 0}}), std::invalid_argument);
     CHECK(svgplot::ranked_bar_chart({{"\xc3\xa9 \xf0\x9f\x9a\x80", "", 0}}).str()
               .find(">\xc3\xa9 \xf0\x9f\x9a\x80</text>") != std::string::npos);
+}
+
+TEST_CASE("Grid owns repeated charts and scopes each nested document") {
+    const auto line = svgplot::line_chart({{"A", {{1, 2}, {3, 4}}, "#135790"}});
+    const auto original = line.str();
+    svgplot::Grid pair(1, 2);
+    pair(0, 0) = line;
+    pair(0, 1) = line;
+    svgplot::Grid grid(2, 1);
+    grid.title("A & B").subtitle("one < two");
+    grid(0, 0) = pair;
+    grid(1, 0) = pair;
+    pair(0, 0) = svgplot::bar_chart({{"new", 10}});
+    const auto svg = grid.str();
+    CHECK(svg == grid.str());
+    CHECK(line.str() == original);
+    CHECK(svg.contains(">A &amp; B</text>"));
+    CHECK(svg.contains(">one &lt; two</text>"));
+    CHECK_FALSE(svg.contains(">new</text>"));
+    for (const std::string id : {"grid-0-grid-0", "grid-0-grid-1", "grid-1-grid-0", "grid-1-grid-1"}) {
+        CHECK(count_occurrences(svg, "id=\"" + id + "-svgplot-line-marker\"") == 1);
+        CHECK(count_occurrences(svg, "href=\"#" + id + "-svgplot-line-marker\"") == 2);
+        CHECK(svg.contains("#" + id + " .svgplot-color-0"));
+        CHECK(svg.contains("#" + id + " > svg"));
+    }
+}
+
+TEST_CASE("Grid tracks account for weights, spans, padding and gaps") {
+    SVG::SVG source;
+    source.set_attr("viewBox", "-10 -20 100 60");
+    const svgplot::Chart chart(std::move(source));
+    svgplot::Grid grid(2, 3);
+    grid.column_weights({2, 1, 1}).row_weights({1, 2}).padding(5).gap(10);
+    grid.place(0, 0, chart).row_span(2);
+    grid(0, 1) = chart;
+    grid(0, 2) = chart;
+    grid.place(1, 1, chart).column_span(2);
+    const auto svg = grid.str();
+    CHECK(svg.contains("viewBox=\"0 0 430.0 200.0\""));
+    const auto viewport = [&](const std::string& id) {
+        const auto start = svg.find("<svg ", svg.find("id=\"" + id + "\""));
+        return svg.substr(start, svg.find('>', start) - start);
+    };
+    const auto tall = viewport("grid-0"), wide = viewport("grid-3");
+    CHECK(tall.contains("height=\"190.0\""));
+    CHECK(tall.contains("width=\"200.0\""));
+    CHECK(tall.contains("x=\"5.0\""));
+    CHECK(tall.contains("y=\"5.0\""));
+    CHECK(wide.contains("height=\"120.0\""));
+    CHECK(wide.contains("width=\"210.0\""));
+    CHECK(wide.contains("x=\"215.0\""));
+    CHECK(wide.contains("y=\"75.0\""));
+    CHECK_THROWS_AS(grid(2, 0), std::out_of_range);
+    CHECK_THROWS_AS(grid.gap(-1), std::invalid_argument);
+    CHECK_THROWS_AS(grid.padding(std::numeric_limits<double>::infinity()), std::invalid_argument);
+    CHECK_THROWS_AS(grid.column_weights({1}), std::invalid_argument);
+    CHECK_THROWS_AS(grid.row_weights({0, 2}), std::invalid_argument);
+    grid(1, 2) = chart;
+    CHECK_THROWS_AS(grid.render(), std::invalid_argument);
+    grid(1, 1).column_span(1);
+    grid(1, 2).row_span(2);
+    CHECK_THROWS_AS(grid.render(), std::invalid_argument);
+    CHECK_THROWS_AS(svgplot::Grid(0, 1), std::invalid_argument);
+    CHECK_THROWS_AS(svgplot::Grid(1, 1).render(), std::invalid_argument);
+}
+
+TEST_CASE("Grid shares horizontal bar categories and values before layout") {
+    auto panel = [](double a, double b) {
+        svgplot::BarChart bars;
+        bars.orientation(svgplot::BarOrientation::Horizontal)
+            .grouped_bar("Serial", {{"Read", a}, {"Write", b}})
+            .grouped_bar("Parallel", {{"Read", b}, {"Write", a}});
+        return bars;
+    };
+    svgplot::Grid grid(1, 2);
+    grid.place(0, 0, panel(1, 2)).title("First");
+    grid.place(0, 1, panel(4, 2)).title("Second");
+    grid.share_y_axis().share_x_scale().share_legend();
+    const auto svg = grid.str();
+    CHECK(count_occurrences(svg, ">Serial</text>") == 1);
+    CHECK(count_occurrences(svg, "class=\"legend-label\"") == 2);
+    CHECK(count_occurrences(svg, "class=\"grid-bar\"") == 8);
+    CHECK(count_occurrences(svg, "width=\"60.0\"") == 2);
+    CHECK(count_occurrences(svg, "width=\"120.0\"") == 4);
+    svgplot::Grid matrix(2, 2);
+    matrix.share_x_scale().share_y_axis().share_legend();
+    for (int i = 0; i < 2; ++i) {
+        matrix(i, 0) = panel(1, 2);
+        matrix(i, 1) = panel(4, 2);
+    }
+    const auto combined = matrix.str();
+    CHECK(count_occurrences(combined, ">Serial</text>") == 2);
+    CHECK(count_occurrences(combined, "class=\"legend-label\"") == 2);
+    CHECK(count_occurrences(combined, "class=\"grid-bar\"") == 16);
+    grid.share_x_scale(false).share_legend(false).share_y_axis(true);
+    CHECK_FALSE(grid.str().contains("width=\"60.0\""));
+    grid(0, 1) = svgplot::BarChart().orientation(svgplot::BarOrientation::Horizontal).bar("Different", 1);
+    CHECK_THROWS_AS(grid.render(), std::invalid_argument);
+    grid(0, 1) = panel(4, 2).render();
+    CHECK_THROWS_AS(grid.render(), std::invalid_argument);
+}
+
+TEST_CASE("Grid shares a signed domain and keeps separate chart definitions") {
+    svgplot::Grid bars(1, 2);
+    bars.share_x_scale().share_y_axis();
+    bars(0, 0) = svgplot::BarChart().orientation(svgplot::BarOrientation::Horizontal)
+        .bar("Change", -10).bar("Total", 0);
+    bars(0, 1) = svgplot::BarChart().orientation(svgplot::BarOrientation::Horizontal)
+        .bar("Change", 10).bar("Total", 30);
+    const auto svg = bars.str();
+    CHECK(count_occurrences(svg, "width=\"60.0\"") == 2);
+    CHECK(count_occurrences(svg, "width=\"180.0\"") == 1);
+    CHECK(svg.contains(">-10</text>"));
+    CHECK(svg.contains(">0</text>"));
+
+    svgplot::ChartOptions options;
+    options.axes.left.domain = svgplot::Bounds{0, 10};
+    const auto line = svgplot::line_chart({{"X", {{1, 2}, {3, 4}}, "#000000"}}, options);
+    svgplot::Grid dashboard(2, 2);
+    dashboard.place(0, 0, bars).column_span(2);
+    dashboard(1, 0) = line;
+    dashboard(1, 1) = line;
+    const auto page = dashboard.str();
+    for (const std::string prefix : {"grid-1-", "grid-2-"}) {
+        CHECK(page.contains("id=\"" + prefix + "svgplot-clip-axis-0\""));
+        CHECK(page.contains("url(#" + prefix + "svgplot-clip-axis-0)"));
+    }
+}
+
+TEST_CASE("Line markers encode area on a common scale and leave ordinary series alone") {
+    const svgplot::MarkerScale scale{100, 8, "MiB & cache"};
+    svgplot::LineChart chart;
+    chart.series("A", {{1, 32}, {4, 50}, {12, 84}}).marker_areas({25, 100, 400}, scale)
+         .series("B", {{1, 42}, {4, 55}, {12, 70}});
+    const auto svg = chart.render().str();
+    CHECK(count_occurrences(svg, "<circle class=\"line-marker ") == 3);
+    CHECK(count_occurrences(svg, "<use class=\"line-marker ") == 3);
+    CHECK(svg.contains("r=\"4.0\""));
+    CHECK(svg.contains("r=\"8.0\""));
+    CHECK(svg.contains("r=\"16.0\""));
+    CHECK(svg.contains("data-marker-value=\"400\""));
+    CHECK(svg.contains("400 MiB &amp; cache</title>"));
+    CHECK(svg == chart.render().str());
+
+    svgplot::ChartOptions opts;
+    opts.axes.bottom.domain = svgplot::Bounds{0, 13};
+    opts.axes.left.domain = svgplot::Bounds{0, 100};
+    const auto clipped = chart.render(opts).str();
+    CHECK(count_occurrences(clipped, "data-marker-value=") == 3);
+    CHECK(clipped.contains("<circle class=\"line-marker svgplot-color-0\" clip-path=\"url(#svgplot-clip-axis-0)\""));
+}
+
+TEST_CASE("Marker areas survive numeric to Cartesian conversion and grid nesting") {
+    svgplot::Series first{"A", {{1, 10}, {2, 25}}, "#127bbe"};
+    first.marker_areas = {{0, 16}, {4, 5, "MB"}};
+    const auto legacy = svgplot::line_chart({first}).str();
+    CHECK(count_occurrences(legacy, "data-marker-value=") == 1);
+    CHECK(legacy.contains("r=\"10.0\""));
+    CHECK(legacy.contains("data-point-index=\"1\""));
+    svgplot::LineChart chart;
+    chart.series(first).series("B", {{1, 8}, {2, 6}}, {"#224466", svgplot::YAxis::Right})
+        .marker_areas({1, 4}, {4, 5, "MB"});
+    svgplot::Grid pair(1, 2);
+    pair(0, 0) = chart.render();
+    pair(0, 1) = chart.render();
+    const auto svg = pair.str();
+    CHECK(count_occurrences(svg, "data-marker-value=") == 6);
+    CHECK(count_occurrences(svg, "r=\"2.5\"") == 2);
+    CHECK(count_occurrences(svg, "r=\"10.0\"") == 2);
+}
+
+TEST_CASE("Marker areas validate the reference scale, inputs and point order") {
+    using namespace svgplot;
+    CHECK_THROWS_AS(LineChart().marker_areas({1}), std::invalid_argument);
+    LineChart chart;
+    chart.series("A", {{1, 4}, {2, 9}});
+    CHECK_THROWS_AS(chart.marker_areas({5}).render(), std::invalid_argument);
+    for (double bad : {-1.0, std::numeric_limits<double>::infinity(), std::numeric_limits<double>::quiet_NaN()}) {
+        CHECK_THROWS_AS(chart.marker_areas({1, bad}).render(), std::invalid_argument);
+        CHECK_THROWS_AS(chart.marker_areas({1, 1}, {bad, 5}).render(), std::invalid_argument);
+        CHECK_THROWS_AS(chart.marker_areas({1, 1}, {1, bad}).render(), std::invalid_argument);
+    }
+    CHECK_THROWS_AS(chart.marker_areas({1, 1}, {0, 1}).render(), std::invalid_argument);
+    CHECK_THROWS_AS(chart.marker_areas({1, 1}, {1, 0}).render(), std::invalid_argument);
+    const std::map<int, int> unordered_points{{4, 5}, {1, 2}};
+    CHECK_THROWS_AS(LineChart().series("Map", unordered_points).marker_areas({1, 2}).render(), std::invalid_argument);
+    CHECK(count_occurrences(chart.marker_areas({}).render().str(), "<use class=\"line-marker ") == 2);
 }

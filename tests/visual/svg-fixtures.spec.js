@@ -4,6 +4,22 @@ import { pathToFileURL } from "node:url";
 
 const charts = [
   {
+    name: "proportional-marker-areas",
+    file: "tests/fixtures/marker-areas.svg",
+    width: 689,
+    height: 449,
+    responsive: true,
+    viewBox: "-9.2 -57.6 688.6 448.8",
+  },
+  {
+    name: "nested-grid",
+    file: "tests/fixtures/grid.svg",
+    width: 742,
+    height: 408,
+    responsive: true,
+    viewBox: "0 0 742.0 408.0",
+  },
+  {
     name: "multi-series-line-legend-top",
     file: "tests/fixtures/multi_series_line_top.svg",
     width: 754,
