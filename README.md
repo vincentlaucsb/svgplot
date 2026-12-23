@@ -93,6 +93,39 @@ These options require a full grid of equally sized horizontal panels built
 with `bar()` or `grouped_bar()`. For a mixed layout, nest that comparison
 in an ordinary grid. Finished charts keep their own axes and legends.
 
+### Box and whisker plots
+
+Use `svgplot::box_plot` to compare distributions on the same scale. Each
+box spans the middle half of the observations. The line marks the median
+and the whiskers reach the minimum and maximum, including outliers.
+
+![Delivery times for two routes in the morning and evening](tests/fixtures/delivery.svg)
+
+```cpp
+#include <svgplot/svgplot.hpp>
+
+int main() {
+    svgplot::box_plot({
+        svgplot::box_plot_row("Cedar", {11, 9, 14, 8, 12}),
+        svgplot::box_plot_row("Maple", {10, 12, 17, 14, 19}),
+        svgplot::box_plot_row("Cedar", {18, 13, 19, 20, 23}),
+        svgplot::box_plot_row("Maple", {22, 15, 24, 28, 20})
+    }, {.title = "Delivery times", .unit = "min",
+        .panel_titles = {"Morning", "Evening"}, .row_heading = "Route"})
+        .save("delivery.svg");
+}
+```
+
+Pass rows in panel order, with the same labels in each panel. Omit
+`panel_titles` for a single chart. Set `logarithmic = true` for a log
+axis with strictly positive data. The default linear axis also supports
+negative values and zero.
+
+`box_plot_row` sorts a copy of the samples and interpolates at
+`p * (n - 1)`. For precomputed summaries, supply `BoxPlotRow` with
+`label`, `low`, `q1`, `median`, `q3`, `high` and a positive `count`.
+The C++ API rejects empty samples, nonfinite values and unordered summaries.
+
 ### Bar Charts
 
 | Grouped, dual-axis | Stacked |

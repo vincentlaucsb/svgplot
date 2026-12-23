@@ -4,6 +4,13 @@ import { pathToFileURL } from "node:url";
 
 const charts = [
   {
+    name: "delivery-box-plots",
+    file: "tests/fixtures/delivery.svg",
+    width: 940,
+    height: 306,
+    viewBox: "0.0 0.0 940.0 306.0",
+  },
+  {
     name: "proportional-marker-areas",
     file: "tests/fixtures/marker-areas.svg",
     width: 689,

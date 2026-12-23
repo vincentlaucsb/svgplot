@@ -1394,3 +1394,62 @@ TEST_CASE("Marker areas validate the reference scale, inputs and point order") {
     CHECK_THROWS_AS(LineChart().series("Map", unordered_points).marker_areas({1, 2}).render(), std::invalid_argument);
     CHECK(count_occurrences(chart.marker_areas({}).render().str(), "<use class=\"line-marker ") == 2);
 }
+
+TEST_CASE("Box plots interpolate sample quartiles and preserve full whiskers") {
+    const auto row = svgplot::box_plot_row("A & B", {104, 2, 4, 0}, "input", true);
+    CHECK(row.low == 0);
+    CHECK(row.q1 == 1.5);
+    CHECK(row.median == 3);
+    CHECK(row.q3 == 29);
+    CHECK(row.high == 104);
+    CHECK(row.count == 4);
+    const auto chart = svgplot::box_plot({row, svgplot::box_plot_row("C", {-1})},
+        {.title = "A < B", .unit = "ms", .theme = svgplot::Theme::Dark});
+    const auto svg = chart.str();
+    CHECK(svg.find("A &amp; B") != std::string::npos);
+    CHECK(svg.find("A &lt; B") != std::string::npos);
+    CHECK(svg.find("3 ms") != std::string::npos);
+    CHECK(svg.find("ranked-theme-dark") != std::string::npos);
+    CHECK(count_occurrences(svg, "<rect ") == 2);
+    CHECK(svgplot::box_plot({svgplot::box_plot_row("zero", {0})}).str().find("nan") == std::string::npos);
+}
+
+TEST_CASE("Box plot panels align categories on a shared log scale") {
+    using namespace svgplot;
+    const auto row = box_plot_row("Reader", {10, 20, 40});
+    BoxPlotOptions options{.panel_titles = {"Cold", "Warm"}, .logarithmic = true};
+    const auto svg = box_plot({row, row}, options).str();
+    CHECK(svg.find("Cold") != std::string::npos);
+    CHECK(svg.find("Warm") != std::string::npos);
+    CHECK(svg.find("log scale") != std::string::npos);
+    CHECK(count_occurrences(svg, ">Reader</text>") == 1);
+    CHECK_THROWS_AS(box_plot({row}, options), std::invalid_argument);
+    CHECK_THROWS_AS(box_plot({row, box_plot_row("Other", {1})}, options), std::invalid_argument);
+    CHECK_THROWS_AS(box_plot({row, box_plot_row("Reader", {0})}, options), std::invalid_argument);
+}
+
+TEST_CASE("Box plots reject invalid samples, summaries and labels") {
+    using namespace svgplot;
+    CHECK_THROWS_AS(box_plot({}), std::invalid_argument);
+    CHECK_THROWS_AS(box_plot_row("A", {}), std::invalid_argument);
+    CHECK_THROWS_AS(box_plot_row("A", {std::numeric_limits<double>::quiet_NaN()}), std::invalid_argument);
+    CHECK_THROWS_AS(box_plot_row("A", {std::numeric_limits<double>::infinity()}), std::invalid_argument);
+    CHECK_THROWS_AS(box_plot({box_plot_row("Bad\nlabel", {1})}), std::invalid_argument);
+    auto row = box_plot_row("A", {1, 2, 3});
+    row.q1 = 3;
+    CHECK_THROWS_AS(box_plot({row}), std::invalid_argument);
+}
+
+TEST_CASE("Delivery box plots match the README fixture") {
+    const auto chart = svgplot::box_plot({
+        svgplot::box_plot_row("Cedar", {11, 9, 14, 8, 12}),
+        svgplot::box_plot_row("Maple", {10, 12, 17, 14, 19}),
+        svgplot::box_plot_row("Cedar", {18, 13, 19, 20, 23}),
+        svgplot::box_plot_row("Maple", {22, 15, 24, 28, 20})
+    }, {.title = "Delivery times", .unit = "min",
+        .panel_titles = {"Morning", "Evening"}, .row_heading = "Route"});
+    std::ifstream fixture(std::filesystem::path(__FILE__).parent_path() / "fixtures/delivery.svg");
+    REQUIRE(fixture.is_open());
+    const std::string expected{std::istreambuf_iterator<char>(fixture), {}};
+    CHECK(chart.str() == expected);
+}

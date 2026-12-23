@@ -1,0 +1,114 @@
+<svg aria-label="Delivery times. 5 samples per case. Cedar, Morning, median 11 min, range 8 – 14. Maple, Morning, median 14 min, range 10 – 19. Cedar, Evening, median 19 min, range 13 – 23. Maple, Evening, median 22 min, range 15 – 28." class="ranked-chart ranked-theme-auto" height="306.0" role="img" viewBox="0.0 0.0 940.0 306.0" width="940.0" xmlns="http://www.w3.org/2000/svg">
+	<style type="text/css">
+		<![CDATA[
+			.ranked-chart {
+				background: var(--ranked-background);
+			}
+			.ranked-chart .ranked-bar {
+				fill: var(--ranked-bar);
+			}
+			.ranked-chart .ranked-grid {
+				stroke: var(--ranked-grid);
+			}
+			.ranked-chart .ranked-highlight {
+				fill: var(--ranked-highlight);
+			}
+			.ranked-chart .ranked-muted {
+				fill: var(--ranked-muted);
+			}
+			.ranked-chart text {
+				fill: var(--ranked-text);
+				font-family: Arial, sans-serif;
+			}
+			.ranked-chart.ranked-theme-auto {
+				--ranked-background: #ffffff;
+				--ranked-bar: #7d8590;
+				--ranked-grid: #e5e7eb;
+				--ranked-highlight: #0969da;
+				--ranked-muted: #475569;
+				--ranked-text: #111827;
+			}
+			@media (prefers-color-scheme: dark) {
+				.ranked-chart.ranked-theme-auto {
+					--ranked-background: #111827;
+					--ranked-bar: #8b949e;
+					--ranked-grid: #374151;
+					--ranked-highlight: #58a6ff;
+					--ranked-muted: #aebacd;
+					--ranked-text: #f9fafb;
+				}
+			}
+		]]>
+	</style>
+	<title>Delivery times</title>
+	<text class="ranked-title" font-size="23" font-weight="700" text-anchor="start" x="20.0" y="31.0">Delivery times</text>
+	<text class="ranked-muted" font-size="15" text-anchor="end" x="920.0" y="31.0">min</text>
+	<text class="ranked-muted" font-size="14" font-weight="700" text-anchor="start" x="20.0" y="89.0">5 samples per case</text>
+	<text class="ranked-muted" font-size="14" text-anchor="start" x="200.0" y="89.0">Box shows middle 50% · whiskers show full range</text>
+	<text class="ranked-muted" font-size="15" font-weight="700" text-anchor="start" x="20.0" y="127.0">Route</text>
+	<line class="ranked-grid" x1="560.0" x2="560.0" y1="106.0" y2="268.0" />
+	<text class="ranked-title" font-size="19" font-weight="700" text-anchor="start" x="200.0" y="127.0">Morning</text>
+	<text class="ranked-muted" font-size="14" font-weight="700" text-anchor="end" x="550.0" y="127.0">Median / range</text>
+	<line class="ranked-grid" x1="200.0" x2="200.0" y1="144.0" y2="268.0" />
+	<text class="ranked-muted" font-size="13" text-anchor="middle" x="200.0" y="291.0">0</text>
+	<line class="ranked-grid" x1="238.5" x2="238.5" y1="144.0" y2="268.0" />
+	<text class="ranked-muted" font-size="13" text-anchor="middle" x="238.5" y="291.0">5</text>
+	<line class="ranked-grid" x1="277.0" x2="277.0" y1="144.0" y2="268.0" />
+	<text class="ranked-muted" font-size="13" text-anchor="middle" x="277.0" y="291.0">10</text>
+	<line class="ranked-grid" x1="315.5" x2="315.5" y1="144.0" y2="268.0" />
+	<text class="ranked-muted" font-size="13" text-anchor="middle" x="315.5" y="291.0">15</text>
+	<line class="ranked-grid" x1="354.0" x2="354.0" y1="144.0" y2="268.0" />
+	<text class="ranked-muted" font-size="13" text-anchor="middle" x="354.0" y="291.0">20</text>
+	<line class="ranked-grid" x1="392.4" x2="392.4" y1="144.0" y2="268.0" />
+	<text class="ranked-muted" font-size="13" text-anchor="middle" x="392.4" y="291.0">25</text>
+	<line class="ranked-grid" x1="20.0" x2="920.0" y1="144.0" y2="144.0" />
+	<text class="reader" font-size="16" text-anchor="start" x="20.0" y="180.0">Cedar</text>
+	<line stroke="var(--ranked-muted)" stroke-width="1.7" x1="261.6" x2="269.3" y1="175.0" y2="175.0" />
+	<line stroke="var(--ranked-muted)" stroke-width="1.7" x1="292.4" x2="307.8" y1="175.0" y2="175.0" />
+	<line stroke="var(--ranked-muted)" stroke-width="1.7" x1="261.6" x2="261.6" y1="170.0" y2="180.0" />
+	<line stroke="var(--ranked-muted)" stroke-width="1.7" x1="307.8" x2="307.8" y1="170.0" y2="180.0" />
+	<rect fill="var(--ranked-muted)" fill-opacity="0.22" height="18.0" stroke="var(--ranked-muted)" stroke-width="1.5" width="23.1" x="269.3" y="166.0" />
+	<line stroke="var(--ranked-muted)" stroke-width="3" x1="284.7" x2="284.7" y1="164.0" y2="186.0" />
+	<text class="value" font-size="16" font-weight="700" text-anchor="end" x="550.0" y="173.0">11 min</text>
+	<text class="ranked-muted" font-size="14" text-anchor="end" x="550.0" y="192.0">8 – 14</text>
+	<line class="ranked-grid" x1="20.0" x2="920.0" y1="206.0" y2="206.0" />
+	<text class="reader" font-size="16" text-anchor="start" x="20.0" y="242.0">Maple</text>
+	<line stroke="var(--ranked-muted)" stroke-width="1.7" x1="277.0" x2="292.4" y1="237.0" y2="237.0" />
+	<line stroke="var(--ranked-muted)" stroke-width="1.7" x1="330.9" x2="346.3" y1="237.0" y2="237.0" />
+	<line stroke="var(--ranked-muted)" stroke-width="1.7" x1="277.0" x2="277.0" y1="232.0" y2="242.0" />
+	<line stroke="var(--ranked-muted)" stroke-width="1.7" x1="346.3" x2="346.3" y1="232.0" y2="242.0" />
+	<rect fill="var(--ranked-muted)" fill-opacity="0.22" height="18.0" stroke="var(--ranked-muted)" stroke-width="1.5" width="38.5" x="292.4" y="228.0" />
+	<line stroke="var(--ranked-muted)" stroke-width="3" x1="307.8" x2="307.8" y1="226.0" y2="248.0" />
+	<text class="value" font-size="16" font-weight="700" text-anchor="end" x="550.0" y="235.0">14 min</text>
+	<text class="ranked-muted" font-size="14" text-anchor="end" x="550.0" y="254.0">10 – 19</text>
+	<text class="ranked-title" font-size="19" font-weight="700" text-anchor="start" x="570.0" y="127.0">Evening</text>
+	<text class="ranked-muted" font-size="14" font-weight="700" text-anchor="end" x="920.0" y="127.0">Median / range</text>
+	<line class="ranked-grid" x1="570.0" x2="570.0" y1="144.0" y2="268.0" />
+	<text class="ranked-muted" font-size="13" text-anchor="middle" x="570.0" y="291.0">0</text>
+	<line class="ranked-grid" x1="608.5" x2="608.5" y1="144.0" y2="268.0" />
+	<text class="ranked-muted" font-size="13" text-anchor="middle" x="608.5" y="291.0">5</text>
+	<line class="ranked-grid" x1="647.0" x2="647.0" y1="144.0" y2="268.0" />
+	<text class="ranked-muted" font-size="13" text-anchor="middle" x="647.0" y="291.0">10</text>
+	<line class="ranked-grid" x1="685.5" x2="685.5" y1="144.0" y2="268.0" />
+	<text class="ranked-muted" font-size="13" text-anchor="middle" x="685.5" y="291.0">15</text>
+	<line class="ranked-grid" x1="724.0" x2="724.0" y1="144.0" y2="268.0" />
+	<text class="ranked-muted" font-size="13" text-anchor="middle" x="724.0" y="291.0">20</text>
+	<line class="ranked-grid" x1="762.4" x2="762.4" y1="144.0" y2="268.0" />
+	<text class="ranked-muted" font-size="13" text-anchor="middle" x="762.4" y="291.0">25</text>
+	<line stroke="var(--ranked-muted)" stroke-width="1.7" x1="670.1" x2="708.6" y1="175.0" y2="175.0" />
+	<line stroke="var(--ranked-muted)" stroke-width="1.7" x1="724.0" x2="747.0" y1="175.0" y2="175.0" />
+	<line stroke="var(--ranked-muted)" stroke-width="1.7" x1="670.1" x2="670.1" y1="170.0" y2="180.0" />
+	<line stroke="var(--ranked-muted)" stroke-width="1.7" x1="747.0" x2="747.0" y1="170.0" y2="180.0" />
+	<rect fill="var(--ranked-muted)" fill-opacity="0.22" height="18.0" stroke="var(--ranked-muted)" stroke-width="1.5" width="15.4" x="708.6" y="166.0" />
+	<line stroke="var(--ranked-muted)" stroke-width="3" x1="716.3" x2="716.3" y1="164.0" y2="186.0" />
+	<text class="value" font-size="16" font-weight="700" text-anchor="end" x="920.0" y="173.0">19 min</text>
+	<text class="ranked-muted" font-size="14" text-anchor="end" x="920.0" y="192.0">13 – 23</text>
+	<line stroke="var(--ranked-muted)" stroke-width="1.7" x1="685.5" x2="724.0" y1="237.0" y2="237.0" />
+	<line stroke="var(--ranked-muted)" stroke-width="1.7" x1="754.7" x2="785.5" y1="237.0" y2="237.0" />
+	<line stroke="var(--ranked-muted)" stroke-width="1.7" x1="685.5" x2="685.5" y1="232.0" y2="242.0" />
+	<line stroke="var(--ranked-muted)" stroke-width="1.7" x1="785.5" x2="785.5" y1="232.0" y2="242.0" />
+	<rect fill="var(--ranked-muted)" fill-opacity="0.22" height="18.0" stroke="var(--ranked-muted)" stroke-width="1.5" width="30.8" x="724.0" y="228.0" />
+	<line stroke="var(--ranked-muted)" stroke-width="3" x1="739.3" x2="739.3" y1="226.0" y2="248.0" />
+	<text class="value" font-size="16" font-weight="700" text-anchor="end" x="920.0" y="235.0">22 min</text>
+	<text class="ranked-muted" font-size="14" text-anchor="end" x="920.0" y="254.0">15 – 28</text>
+</svg>
