@@ -10,5 +10,6 @@ int smoke_one() {
     grid(0, 0) = chart;
     grid(0, 1) = svgplot::LineChart().series("B", {{1, 2}, {2, 3}})
         .marker_areas({25, 100}, {100, 8, "MiB"}).render();
-    return grid.str().empty() ? 1 : 0;
+    const auto boxes = svgplot::box_plot({svgplot::box_plot_row("A", {1, 2, 3})});
+    return grid.str().empty() || boxes.str().empty() ? 1 : 0;
 }
